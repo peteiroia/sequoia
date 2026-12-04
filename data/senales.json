@@ -1,18 +1,6 @@
 {
- "actualizado": "2026-12-04T18:58:49.896Z",
+ "actualizado": "2026-12-04T19:01:40.151Z",
  "cambios": [
-  {
-   "t": "IBE",
-   "n": "Iberdrola",
-   "mk": "ES",
-   "cur": "EUR",
-   "w": 50,
-   "zona": "venta",
-   "p": 23.82,
-   "fecha": "2026-12-04",
-   "buy": 15.861,
-   "sell": 23.792
-  },
   {
    "t": "IDR",
    "n": "Indra",
@@ -30,24 +18,12 @@
    "n": "Indra",
    "mk": "ES",
    "cur": "EUR",
-   "w": 10,
+   "w": 15,
    "zona": "venta",
    "p": 65.96,
    "fecha": "2026-12-04",
-   "buy": 39.176,
-   "sell": 65.293
-  },
-  {
-   "t": "LOG",
-   "n": "Logista",
-   "mk": "ES",
-   "cur": "EUR",
-   "w": 50,
-   "zona": "venta",
-   "p": 41.4,
-   "fecha": "2026-12-04",
-   "buy": 27.326,
-   "sell": 40.989
+   "buy": 39.412,
+   "sell": 65.687
   }
  ],
  "fallos": [],

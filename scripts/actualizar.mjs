@@ -221,39 +221,6 @@ for (const [t, s] of Object.entries(series)) for (let i = Math.max(1, s.length -
   const v = s[i][1] / s[i - 1][1] - 1; if (Math.abs(v) > 0.25) avisosCalidad.push(`${t} ${s[i][0]}: ${(v * 100).toFixed(1)}%`);
 }
 
-// ---------- noticias de mercados (titulares de RSS; se enlaza a la fuente) ----------
-const FEEDS = [
-  ["Expansión", "https://e00-expansion.uecdn.es/rss/mercados.xml"],
-  ["Cinco Días", "https://feeds.elpais.com/mrss-s/pages/ep/site/cincodias.elpais.com/section/mercados/portada"],
-  ["elEconomista", "https://www.eleconomista.es/rss/rss-mercados.php"],
-  ["Europa Press", "https://www.europapress.es/rss/rss.aspx?ch=00194"],
-  ["Yahoo Finance", "https://finance.yahoo.com/news/rssindex"],
-];
-const limpia = (x) => (x || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
-const porFuente = [];
-for (const [f, u] of FEEDS) {
-  try {
-    const r = await fetch(u, { headers: UA }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const xml = await r.text(), items = [];
-    for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/g)) {
-      const it = m[0], g = (tag) => (it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\/${tag}>`)) || [])[1];
-      const t = limpia(g("title")), url = limpia(g("link")) || (it.match(/<link[^>]*href="([^"]+)"/) || [])[1], d = Date.parse(limpia(g("pubDate")) || limpia(g("dc:date")));
-      if (t && url && /^https?:/.test(url)) items.push({ t, url, f, d: isFinite(d) ? new Date(d).toISOString() : null });
-    }
-    items.sort((a, b) => (b.d || "").localeCompare(a.d || ""));
-    if (items.length) porFuente.push(items.slice(0, 6));
-  } catch (err) { fallos.push(`Noticias ${f}: ${err.message}`); }
-  await espera(150);
-}
-// las más recientes alternando fuentes, sin repetir titulares
-const noticias = [], vistos = new Set();
-for (let i = 0; noticias.length < 5 && i < 6; i++) for (const l of porFuente) {
-  const n = l[i]; if (!n || noticias.length >= 5) continue;
-  const k = n.t.toLowerCase().slice(0, 60); if (vistos.has(k)) continue; vistos.add(k); noticias.push(n);
-}
-noticias.sort((a, b) => (b.d || "").localeCompare(a.d || ""));
-if (noticias.length) await writeFile("data/noticias.json", JSON.stringify({ actualizado: new Date().toISOString(), items: noticias }));
-
 const ahora = new Date().toISOString();
 await writeFile("data/resumen.json", JSON.stringify({ actualizado: ahora, eurusd, fx, mercado, datos: resumen }));
 await writeFile("data/auto.json", JSON.stringify({ actualizado: ahora, empresas: auto }));

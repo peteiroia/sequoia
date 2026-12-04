@@ -136,7 +136,7 @@ button{cursor:pointer}
 .news a{display:block;padding:11px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
 .news a:last-child{border-bottom:0;padding-bottom:2px}
 .news a b{display:block;font-size:14.5px;line-height:1.35;font-weight:650}
-.news a span{font-size:11.5px;color:var(--mut)}
+.news a span{display:block;margin-top:4px;font-size:11px;color:var(--mut);font-weight:400;letter-spacing:.02em}
 .mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mk{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:16px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-align:left}
 .mk .ic{font-size:30px;line-height:1;margin-bottom:6px}
@@ -769,7 +769,7 @@ function renderInicio() {
   $("#view").innerHTML = `
     ${climaHTML()}
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>📰 Noticias más relevantes</b><span class="hero-sec">${S.news?.actualizado ? haceCuanto(S.news.actualizado) : ""}</span></div>
-      <div class="news">${N.length ? N.slice(0, 5).map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener"><b>${esc(n.t)}</b><span>${esc(n.f)}${n.d ? " · " + haceCuanto(n.d) : ""}</span></a>`).join("")
+      <div class="news">${N.length ? N.slice(0, 5).map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener"><b>${esc(n.t)}</b><span>Fuente: ${esc(n.f)}${n.d ? " · " + haceCuanto(n.d) : ""} ›</span></a>`).join("")
         : `<p class="note" style="margin:10px 0 0">Las noticias se cargan con la próxima actualización de la tarde.</p>`}</div></div>
     <div class="card" style="padding:12px">
       <input class="search" id="i-search" placeholder="🔍 Buscar empresa o materia prima" autocomplete="off" style="margin:0">

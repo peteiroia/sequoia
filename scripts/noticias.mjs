@@ -27,7 +27,8 @@ const TEMAS = [
 ];
 const limpia = (x) => (x || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
   .replace(/&#39;|&apos;|&#8217;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#\d+;/g, " ").replace(/\s+/g, " ").trim();
-const palabras = (t) => new Set(t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 3));
+const VACIAS = new Set("para como sobre tras entre desde hasta pero porque cuando donde este esta estos estas tiene tienen sera with from that this will more than over after into their they says said have what about".split(" "));
+const palabras = (t) => new Set(t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !VACIAS.has(w)));
 
 const todas = [], fallos = [];
 for (const [f, u] of FEEDS) {
@@ -60,7 +61,7 @@ const elegidas = [], usadas = [];
 for (const n of recientes) {
   const pw = palabras(n.t);
   // sin repetir la misma noticia contada por otro medio (comparten nombres o palabras clave)
-  if (usadas.some((u) => { const c = [...u].filter((w) => pw.has(w)); return c.length >= 3 || c.filter((w) => w.length >= 6).length >= 2 || c.length / Math.min(u.size, pw.size) >= 0.3; })) continue;
+  if (usadas.some((u) => { const c = [...u].filter((w) => pw.has(w)); return c.length >= 3 || c.filter((w) => w.length >= 6).length >= 2 || c.length / Math.min(u.size, pw.size) >= 0.25; })) continue;
   if (elegidas.filter((e) => e.f === n.f).length >= 3) continue; // como mucho 3 por medio
   elegidas.push({ t: n.t, url: n.url, f: n.f, d: n.d ? new Date(n.d).toISOString() : null }); usadas.push(pw);
   if (elegidas.length === 10) break;

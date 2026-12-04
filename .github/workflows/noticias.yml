@@ -1,13 +1,9 @@
 # Sequoia · noticias de mercados (rápido, independiente de las cotizaciones)
-# 08:15, 17:50 y 22:40 hora de Madrid en invierno (07:15, 16:50 y 21:40 UTC), de lunes a viernes,
-# y una vez al mediodía el fin de semana.
+# Una vez al día, a las 08:15 hora de Madrid en invierno (07:15 UTC), todos los días.
 name: Noticias
 on:
   schedule:
-    - cron: "15 7 * * 1-5"
-    - cron: "50 16 * * 1-5"
-    - cron: "40 21 * * 1-5"
-    - cron: "0 11 * * 0,6"
+    - cron: "15 7 * * *"
   push:
     branches: [main]
     paths: ["scripts/noticias.mjs", ".github/workflows/noticias.yml"]

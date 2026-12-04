@@ -99,5 +99,124 @@ for t,y,n,sec,sh,E,roe,g,r,gt,m,base,risk,conf,mod in US:
     fv = f(E,g,r,gt); pes = f(E*0.9,max(g-0.05 if mod!="e" else g-0.03,0),r+0.0075,max(gt-0.005,0)); opt = f(E*1.05,g+0.02 if mod=="e" else g+0.05,r-0.0075,gt)
     out.append(dict(t=t,y=y,n=n,mk="US",cur="USD",sec=sec,fv=round(fv,2),pes=round(pes,2),opt=round(opt,2),m=m,
       buy=round(fv*(1-m),2),sell=round(fv*(1+m),2),g=g,r=r,base=base,risk=risk,conf=conf,p0=None))
+
+# ---- Ampliación al S&P 100 (4-dic-2026) ----
+# Fuente: companiesmarketcap.com (capitalización, precio y beneficio antes de impuestos de los últimos 12 meses).
+# Beneficio neto estimado = BAI × 0,80 (tipo efectivo ~20%), salvo cuando se indica uno normalizado (cargos extraordinarios, ciclo, etc.).
+SEC = { # roe, g, r, gt, m
+ "staples":(0.40,0.04,0.075,0.03,0.20),"pharma":(0.30,0.04,0.08,0.025,0.25),"medtech":(0.18,0.07,0.08,0.03,0.20),
+ "bank":(0.13,0.05,0.10,0.03,0.25),"invbank":(0.14,0.06,0.105,0.03,0.30),"semi":(0.30,0.10,0.10,0.03,0.30),
+ "software":(0.30,0.12,0.09,0.03,0.30),"tech":(0.30,0.06,0.085,0.03,0.20),"industrial":(0.30,0.06,0.09,0.03,0.25),
+ "defense":(0.30,0.06,0.08,0.03,0.20),"energy":(0.12,0.02,0.09,0.01,0.35),"utility":(0.15,0.06,0.075,0.025,0.20),
+ "telecom":(0.15,0.01,0.085,0.01,0.25),"retail":(0.40,0.06,0.08,0.03,0.20),"media":(0.20,0.05,0.09,0.025,0.25),
+ "health":(0.18,0.06,0.085,0.03,0.25),"fin":(0.25,0.08,0.09,0.03,0.25),
+}
+SECN = {"staples":"Consumo básico","pharma":"Farmacia","medtech":"Tecnología médica","bank":"Banca","invbank":"Banca de inversión",
+ "semi":"Semiconductores","software":"Software","tech":"Tecnología","industrial":"Industria","defense":"Defensa/Aeroespacial",
+ "energy":"Energía","utility":"Eléctrica","telecom":"Telecom.","retail":"Distribución","media":"Medios","health":"Salud","fin":"Servicios financieros"}
+RISK = {"staples":"Bajo","pharma":"Medio: patentes y precios de fármacos","medtech":"Bajo-medio","bank":"Medio: ciclo de crédito",
+ "invbank":"Medio-alto: ciclo de mercados","semi":"Alto: cíclica","software":"Medio-alto: competencia de la IA","tech":"Medio",
+ "industrial":"Medio: cíclica","defense":"Bajo-medio: presupuesto público","energy":"Alto: precio del crudo","utility":"Bajo: regulada, deuda",
+ "telecom":"Medio: deuda","retail":"Bajo-medio","media":"Medio","health":"Medio: regulación","fin":"Medio"}
+# t, yahoo, nombre, sector, cap (miles de M$), precio, BAI 12m (miles de M$), beneficio normalizado (None = BAI×0,8), ajustes {g, roe, m, conf}, nota
+US2 = [
+ ("ABBV","ABBV","AbbVie","pharma",504.83,285.60,12.81,18,{"g":0.06},"cargos por I+D adquirida"),
+ ("ABT","ABT","Abbott","medtech",176.84,102.11,7.21,8.5,{},"sin amortización de adquisiciones"),
+ ("ACN","ACN","Accenture","tech",152.36,257.92,11.67,None,{"g":0.05},""),
+ ("ADBE","ADBE","Adobe","software",84.77,217.81,9.54,None,{"g":0.07},""),
+ ("AMAT","AMAT","Applied Materials","semi",273.06,344.08,11.10,None,{},""),
+ ("AMD","AMD","AMD","semi",811.69,490.43,8.26,11,{"g":0.30,"conf":"baja"},"sin amortización de adquisiciones"),
+ ("AMGN","AMGN","Amgen","pharma",258.29,477.52,11.05,10,{},"sin amortización de adquisiciones"),
+ ("AMT","AMT","American Tower","fin",84.30,181.78,5.30,4.9,{"roe":None,"g":0.05,"r":0.08},"caja (AFFO) ~4.900 M$"),
+ ("ANET","ANET","Arista Networks","tech",254.13,201.15,5.82,None,{"g":0.20,"m":0.30},""),
+ ("AXP","AXP","American Express","fin",209.92,313.06,15.47,None,{"g":0.09,"roe":0.30},""),
+ ("BA","BA","Boeing","defense",135.52,171.02,3.02,5.0,{"g":0.12,"m":0.35,"conf":"baja"},"en recuperación; normalizado"),
+ ("BAC","BAC","Bank of America","bank",327.69,47.49,42.21,None,{},""),
+ ("BKNG","BKNG","Booking","retail",110.00,147.92,9.24,None,{"g":0.09,"roe":1.0,"r":0.085},""),
+ ("BLK","BLK","BlackRock","fin",178.87,1158,10.35,None,{"g":0.07,"roe":0.15},""),
+ ("BMY","BMY","Bristol Myers Squibb","pharma",129.04,63.13,11.33,None,{"g":0.0},""),
+ ("BNY","BNY","BNY Mellon","bank",99.58,147.99,7.89,None,{"g":0.06},""),
+ ("C","C","Citigroup","bank",194.68,117.62,24.70,None,{"roe":0.10},""),
+ ("CAT","CAT","Caterpillar","industrial",272.77,596.11,15.54,None,{"roe":0.45,"m":0.30},""),
+ ("CMCSA","CMCSA","Comcast","media",88.45,24.91,13.95,None,{"g":0.01,"roe":0.15},""),
+ ("COF","COF","Capital One","bank",107.95,179.46,13.18,None,{"g":0.06},""),
+ ("COP","COP","ConocoPhillips","energy",162.58,137.51,17.67,None,{},""),
+ ("COST","COST","Costco","retail",485.34,1095,12.39,None,{"g":0.10,"roe":0.30,"r":0.075},""),
+ ("CRM","CRM","Salesforce","software",150.51,182.88,12.41,None,{"g":0.09},""),
+ ("CSCO","CSCO","Cisco","tech",429.96,109.06,17.47,16,{"g":0.07},""),
+ ("CVS","CVS","CVS Health","health",109.15,85.31,15.18,7.5,{"g":0.05,"roe":0.10},"sin extraordinarios"),
+ ("CVX","CVX","Chevron","energy",414.30,212.33,40.21,18,{},"normalizado a mitad de ciclo"),
+ ("DE","DE","Deere","industrial",179.51,665.79,9.33,None,{"roe":0.30},""),
+ ("DELL","DELL","Dell","tech",239.18,376.18,15.37,None,{"g":0.10,"roe":0.50,"m":0.30},""),
+ ("DHR","DHR","Danaher","medtech",160.67,228.38,5.17,7.0,{"roe":0.12},"sin amortización de adquisiciones"),
+ ("DIS","DIS","Disney","media",221.95,129.95,14.54,None,{"g":0.07,"roe":0.12},""),
+ ("DUK","DUK","Duke Energy","utility",102.41,131.35,10.61,5.2,{},"beneficio ordinario"),
+ ("EMR","EMR","Emerson","industrial",92.98,169.50,3.69,3.6,{"g":0.07},"sin amortización de adquisiciones"),
+ ("FDX","FDX","FedEx","industrial",76.09,324.91,6.53,None,{"g":0.05,"roe":0.15},""),
+ ("GD","GD","General Dynamics","defense",101.10,374.17,5.97,None,{"roe":0.18},""),
+ ("GE","GE","GE Aerospace","defense",350.86,339.54,11.74,None,{"g":0.12,"roe":0.40},""),
+ ("GEV","GEV","GE Vernova","industrial",222.69,841.39,8.91,None,{"g":0.20,"roe":0.30,"m":0.30,"conf":"baja"},""),
+ ("GILD","GILD","Gilead","pharma",216.07,174.21,-2.54,9.5,{"g":0.04},"sin cargo por I+D adquirida (BAI 12m negativo)"),
+ ("GM","GM","General Motors","industrial",68.81,81.58,4.60,8.0,{"g":0.02,"r":0.11,"roe":0.12,"m":0.35},"beneficio ajustado sin cargos"),
+ ("GS","GS","Goldman Sachs","invbank",243.02,842.57,24.73,None,{},""),
+ ("HD","HD","Home Depot","retail",354.10,354.87,21.16,None,{"g":0.05,"roe":1.0},""),
+ ("IBM","IBM","IBM","tech",259.59,274.67,10.50,10,{"g":0.05},"beneficio operativo"),
+ ("INTC","INTC","Intel","semi",335.16,63.06,-9.26,4.0,{"g":0.15,"m":0.35,"conf":"baja"},"pérdidas; beneficio de recuperación supuesto"),
+ ("INTU","INTU","Intuit","software",71.79,272.51,6.27,None,{"g":0.11},""),
+ ("ISRG","ISRG","Intuitive Surgical","medtech",145.24,419.00,3.73,None,{"g":0.15,"roe":0.18,"m":0.25},""),
+ ("JNJ","JNJ","Johnson & Johnson","pharma",636.44,264.38,18.72,24,{"g":0.05},"sin cargos por litigios"),
+ ("KO","KO","Coca-Cola","staples",408.03,94.85,19.41,None,{"g":0.05},""),
+ ("LIN","LIN","Linde","industrial",242.63,528.52,9.58,None,{"g":0.07,"roe":0.18,"r":0.08,"m":0.20},""),
+ ("LMT","LMT","Lockheed Martin","defense",142.82,618.28,7.65,None,{"g":0.05,"roe":0.60},""),
+ ("LOW","LOW","Lowe's","retail",133.57,238.08,10.37,None,{"g":0.04,"roe":1.0},""),
+ ("LRCX","LRCX","Lam Research","semi",263.50,210.94,9.71,None,{"g":0.10},""),
+ ("MCD","MCD","McDonald's","retail",198.32,281.00,11.18,None,{"g":0.06,"roe":1.0,"r":0.075},""),
+ ("MDLZ","MDLZ","Mondelez","staples",84.12,66.46,4.11,4.5,{"g":0.05,"roe":0.15},"normalizado (cacao)"),
+ ("MDT","MDT","Medtronic","medtech",122.87,96.06,7.32,7.0,{"g":0.05,"roe":0.12},"sin amortización de adquisiciones"),
+ ("MMM","MMM","3M","industrial",98.67,190.97,4.42,4.5,{"g":0.05,"roe":0.40},"beneficio ajustado"),
+ ("MO","MO","Altria","staples",128.30,77.13,11.77,None,{"g":0.0,"roe":None,"r":0.085,"m":0.25},""),
+ ("MRK","MRK","Merck","pharma",351.91,142.75,6.72,20,{"g":0.03},"sin cargos por adquisiciones"),
+ ("MS","MS","Morgan Stanley","invbank",271.54,173.73,26.14,None,{"roe":0.16},""),
+ ("MU","MU","Micron","semi",863.79,761.10,99.77,40,{"g":0.08,"m":0.35,"conf":"baja"},"normalizado a mitad de ciclo (2026 es pico de memoria)"),
+ ("NEE","NEE","NextEra Energy","utility",183.38,87.44,10.01,None,{"g":0.07},""),
+ ("NFLX","NFLX","Netflix","media",245.47,59.78,18.55,None,{"g":0.13,"roe":0.40,"m":0.30},""),
+ ("NOW","NOW","ServiceNow","software",143.30,138.61,2.42,3.5,{"g":0.18,"roe":None,"conf":"baja"},"caja libre tras retribución en acciones"),
+ ("PANW","PANW","Palo Alto Networks","software",331.65,403.96,0.53,3.0,{"g":0.15,"roe":None,"conf":"baja"},"caja libre tras retribución en acciones"),
+ ("PEP","PEP","PepsiCo","staples",190.11,139.51,14.83,None,{"g":0.04},""),
+ ("PFE","PFE","Pfizer","pharma",161.41,28.32,6.96,11,{"g":0.0},"sin cargos extraordinarios"),
+ ("PG","PG","Procter & Gamble","staples",405.95,175.15,21.26,None,{"g":0.05,"roe":0.30},""),
+ ("PLTR","PLTR","Palantir","software",437.97,181.77,3.73,None,{"g":0.35,"m":0.40,"conf":"baja"},""),
+ ("PM","PM","Philip Morris","staples",293.10,188.05,17.21,None,{"g":0.06,"roe":None,"r":0.08},""),
+ ("QCOM","QCOM","Qualcomm","semi",180.86,169.03,10.10,11,{"g":0.04},"sin cargo fiscal extraordinario"),
+ ("RTX","RTX","RTX","defense",277.29,205.49,12.47,None,{"g":0.08,"roe":0.15},""),
+ ("SBUX","SBUX","Starbucks","retail",124.72,109.40,3.63,4.0,{"g":0.08,"roe":1.0},"en reestructuración"),
+ ("SCHW","SCHW","Charles Schwab","fin",156.25,90.53,13.05,None,{"g":0.08,"roe":0.18},""),
+ ("SNDK","SNDK","Sandisk","semi",115.10,101.12,22.21,8,{"g":0.06,"m":0.35,"conf":"baja"},"normalizado a mitad de ciclo"),
+ ("SO","SO","Southern Company","utility",111.94,96.15,5.68,None,{},""),
+ ("T","T","AT&T","telecom",154.19,22.89,18.18,14,{"roe":None},"caja libre normalizada"),
+ ("TMO","TMO","Thermo Fisher","medtech",257.32,694.51,7.89,9.5,{"roe":0.13},"sin amortización de adquisiciones"),
+ ("TMUS","TMUS","T-Mobile US","telecom",178.72,168.72,18.96,None,{"g":0.05,"roe":0.20},""),
+ ("TXN","TXN","Texas Instruments","semi",269.22,294.63,8.69,None,{"g":0.08,"r":0.085},""),
+ ("UBER","UBER","Uber","software",133.41,65.34,4.91,8,{"g":0.15,"roe":None},"caja libre"),
+ ("UNH","UNH","UnitedHealth","health",325.22,362.97,19.73,None,{"g":0.07,"roe":0.20},""),
+ ("UNP","UNP","Union Pacific","industrial",179.43,301.96,9.91,None,{"g":0.05,"roe":0.40,"r":0.08,"m":0.20},""),
+ ("UPS","UPS","UPS","industrial",101.43,119.13,5.82,None,{"g":0.02,"roe":0.30},""),
+ ("USB","USB","U.S. Bancorp","bank",88.72,56.94,10.47,None,{},""),
+ ("VZ","VZ","Verizon","telecom",196.57,47.43,21.93,None,{"roe":0.20},""),
+ ("WFC","WFC","Wells Fargo","bank",243.32,81.06,27.65,None,{},""),
+ ("XOM","XOM","ExxonMobil","energy",658.26,161.37,55.65,33,{},"normalizado a mitad de ciclo"),
+]
+def mm(x): return f"{x*1000:,.0f}".replace(",", ".")
+for t,y,n,sk,cap,pr,bai,En,adj,nota in US2:
+    roe,g,r,gt,m = SEC[sk]
+    roe = adj.get("roe",roe); g = adj.get("g",g); r = adj.get("r",r); m = adj.get("m",m)
+    sh = cap/pr; E = En if En is not None else bai*0.8
+    f = lambda e,g_,r_,gt_: val(e,roe,g_,r_,gt_)/sh
+    fv = f(E,g,r,gt); pes = f(E*0.9,max(g-0.03,0),r+0.0075,max(gt-0.005,0)); opt = f(E*1.05,g+0.02,r-0.0075,gt)
+    base = (f"Beneficio normalizado ~{mm(E)} M$ ({nota}; BAI 12 meses: {mm(bai)} M$)" if En is not None
+            else f"Beneficio neto estimado ~{mm(E)} M$ (BAI 12 meses: {mm(bai)} M$ × 0,8)")
+    out.append(dict(t=t,y=y,n=n,mk="US",cur="USD",sec=SECN[sk],fv=round(fv,2),pes=round(pes,2),opt=round(opt,2),m=m,
+      buy=round(fv*(1-m),2),sell=round(fv*(1+m),2),g=g,r=r,base=base,risk=RISK[sk],conf=adj.get("conf","media"),p0=round(pr,2)))
+
 json.dump({"fecha_valoracion":"2026-12-04","empresas":out},open("data/valoraciones.json","w"),ensure_ascii=False,indent=1)
 for d in out: print(f"{d['t']:5} fv {d['fv']:>9} pes {d['pes']:>9} opt {d['opt']:>9}  p0 {d['p0']}")

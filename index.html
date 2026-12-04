@@ -311,21 +311,32 @@ const store = {
 };
 
 // ---------- datos ----------
-const emp = (t) => S.val.empresas.find((e) => e.t === t);
-const SC = {};
-const serie = (t) => { const s = (S.pre && S.pre.series && S.pre.series[t]) || []; const e = S.val && emp(t);
-  if (!e || !e.div) return s; return SC[t] || (SC[t] = s.map(([d, v]) => [d, v / e.div])); };
-function precio(e) { const s = serie(e.t); return s.length ? s[s.length - 1][1] : e.p0; }
-function fechaP(e) { const s = serie(e.t); return s.length ? s[s.length - 1][0] : null; }
+const emp = (t) => S.idx[t];
+// Series diarias: se cargan solo al abrir el gráfico de cada valor (data/s/<t>.json)
+const serie = (t) => S.ser[t] || [];
+const PEND = {};
+function cargarSerie(t) {
+  if (S.ser[t] || PEND[t]) return PEND[t];
+  return (PEND[t] = fetch(`data/s/${encodeURIComponent(t)}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
+    .then((s) => { S.ser[t] = s; delete TC[t]; delete PEND[t]; return s; }));
+}
+function precio(e) { const r = S.res[e.t]; if (r) return r.p; const s = serie(e.t); return s.length ? s[s.length - 1][1] : e.p0; }
+function fechaP(e) { const r = S.res[e.t]; if (r) return r.f; const s = serie(e.t); return s.length ? s[s.length - 1][0] : null; }
 // ---------- análisis técnico ----------
 const TC = {};
 // Valor fundamental a lo largo del tiempo (trimestral hacia atrás, semanal desde la valoración)
-function fvAt(e, d) { const h = S.hist?.[e.t]; if (!h || !h.length) return e.fv; if (!d) return h[h.length - 1][1];
+function fvAt(e, d) { if (e.fv == null) return null; const h = S.hist?.[e.t]; if (!h || !h.length) return e.fv; if (!d) return h[h.length - 1][1];
   if (d < h[0][0]) return h[0][1]; let lo = 0, hi = h.length - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (h[m][0] <= d) lo = m; else hi = m - 1; } return h[lo][1]; }
 const fvA = (e) => fvAt(e, null);
 function tec(e) {
   if (TC[e.t]) return TC[e.t];
+  const R0 = S.res[e.t];
+  if (!S.ser[e.t] && R0) { // sin la serie cargada: indicadores del resumen diario
+    const { m50, m200, rsi, sig, p } = R0, vt = m50 && m200 ? (m50 + m200) / 2 : m50 || null;
+    const tend = m200 == null ? null : p > m200 && m50 > m200 ? "alcista" : p < m200 && m50 < m200 ? "bajista" : "lateral";
+    return (TC[e.t] = { m50, m200, rsi, vt, tend, sig, sma200: () => null, vtAt: () => null });
+  }
   const s = serie(e.t).map((x) => x[1]);
   const cs = [0]; s.forEach((v) => cs.push(cs[cs.length - 1] + v));
   const smaI = (i, n) => (i >= n - 1 ? (cs[i + 1] - cs[i + 1 - n]) / n : null);
@@ -350,8 +361,9 @@ function tec(e) {
 function ref(e, peso = S.w) {
   if (peso === -1) { const a = S.an[e.t]; if (!a || !a.m) return { v: NaN, buy: NaN, sell: NaN, w: 0, na: true };
     return { v: a.m, buy: a.m * (1 - e.m), sell: a.m * (1 + e.m), w: 0, an: a }; }
-  const t = tec(e), w = t.vt ? peso / 100 : 0;
-  const f = fvA(e), v = (1 - w) * f + w * (t.vt || f);
+  const t = tec(e), f = fvA(e);
+  if (f == null) { if (peso === 100 && t.vt) return { v: t.vt, buy: t.vt * (1 - e.m), sell: t.vt * (1 + e.m), w: 1 }; return { v: NaN, buy: NaN, sell: NaN, w: 0, na: true }; }
+  const w = t.vt ? peso / 100 : 0, v = (1 - w) * f + w * (t.vt || f);
   return { v, buy: v * (1 - e.m), sell: v * (1 + e.m), w };
 }
 const zona = (p, e) => { if (p == null) return "justo"; const r = ref(e); if (r.na) return "justo"; return p < r.buy ? "compra" : p > r.sell ? "venta" : "justo"; };
@@ -359,11 +371,14 @@ const diff = (e) => { const p = precio(e), r = ref(e); return p == null || r.na 
 const mercado = () => S.val.empresas.filter((e) => e.mk === MKT[S.tab]);
 
 async function cargar() {
-  const [v, p] = await Promise.all([
-    fetch("data/valoraciones.json", { cache: "no-cache" }).then((r) => r.json()),
-    fetch("data/precios.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).catch(() => null),
-  ]);
-  S.val = v; S.pre = p;
+  const j = (f) => fetch(f, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [v, au, rs] = await Promise.all([j("data/valoraciones.json"), j("data/auto.json"), j("data/resumen.json")]);
+  S.ser = {}; S.res = {};
+  if (rs) { S.pre = { actualizado: rs.actualizado, eurusd: rs.eurusd, fx: rs.fx }; S.res = rs.datos || {}; }
+  else { const p = await j("data/precios.json"); S.pre = p; if (p) for (const [t, s] of Object.entries(p.series || {})) S.ser[t] = s; } // formato antiguo
+  const ya = new Set(v.empresas.map((e) => e.t));
+  v.empresas = v.empresas.concat(((au && au.empresas) || []).filter((e) => !ya.has(e.t)));
+  S.val = v; S.idx = Object.fromEntries(v.empresas.map((e) => [e.t, e]));
   S.cart = store.get("sq-cartera", []);
   S.w = store.get("sq-w", 0); if (!ESC.some((x) => x.w === S.w)) S.w = 0;
   S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", cartera: "EUR" }, store.get("sq-monT", {}));
@@ -407,11 +422,11 @@ function renderMercado() {
     <div class="card">
       <div class="hero-top">
         <div><div class="hero-name">${esc(e.n)}</div><div class="hero-sec">${esc(e.sec)}${e.mk === "MP" ? "" : " · " + esc(e.t)}${f ? " · cierre " + f.split("-").reverse().join("/") : ""}</div></div>
-        <span class="badge ${z}">${TXT[z]}</span>
+        <span class="badge ${z}"${ref(e).na ? ' style="opacity:.5"' : ""}>${ref(e).na ? "Sin valoración" : TXT[z]}</span>
       </div>
       <div class="hero-nums">
         <div class="price num${p != null && money(p, e.cur).length > 10 ? " long" : ""}">${p == null ? "—" : money(p, e.cur).replace(/ (\S+)$/, "<small> $1</small>")}</div>
-        <div class="delta"><div class="v num ${d < 0 ? "pos" : "neg"}">${d == null ? "—" : pct(d, 0)}</div><div class="l">${d == null ? (ref(e).na ? "sin precio objetivo" : "") : d < 0 ? "por debajo de su valor" : "por encima de su valor"}</div></div>
+        <div class="delta"><div class="v num ${d < 0 ? "pos" : "neg"}">${d == null ? "—" : pct(d, 0)}</div><div class="l">${d == null ? (ref(e).na ? "sin valoración en este escenario" : "") : d < 0 ? "por debajo de su valor" : "por encima de su valor"}</div></div>
       </div>
       ${gauge(e, p)}
     </div>
@@ -452,9 +467,11 @@ function renderMercado() {
 function prevision(e, peso = S.w) {
   if (peso === -1) { const a = S.an[e.t]; if (!a || !a.m) return null;
     return { pes: a.lo ?? a.m, med: a.m, opt: a.hi ?? a.m, nota: `Objetivo más bajo, medio y más alto de ${a.n || "los"} analistas` }; }
-  const k = fvA(e) / e.fv, t = tec(e);
-  const F = { pes: e.pes * k, med: fvA(e), opt: e.opt * k };
+  const t = tec(e), f0 = fvA(e);
   const T = t.vt && t.sig ? { pes: t.vt * Math.max(0.2, 1 - t.sig), med: t.vt, opt: t.vt * (1 + t.sig) } : null;
+  if (f0 == null) { if (peso === 100 && T) return { ...T, nota: "Técnico: valor técnico ± una desviación típica a 6 meses" }; return null; }
+  const k = f0 / e.fv;
+  const F = { pes: (e.pes ?? e.fv * 0.8) * k, med: f0, opt: (e.opt ?? e.fv * 1.2) * k };
   const w = T ? peso / 100 : 0, mix = (x) => (1 - w) * F[x] + w * (T ? T[x] : F[x]);
   const nota = e.mk === "MP" ? "Fundamental: precio de incentivo −20% / +25%" : "Fundamental: menos crecimiento y más riesgo / más crecimiento y menos riesgo";
   return { pes: mix("pes"), med: mix("med"), opt: mix("opt"),
@@ -493,8 +510,9 @@ function bindMezcla() { document.querySelectorAll("[data-w]").forEach((b) => b.o
 function gauge(e, p) {
   // escala: de pesimista*0.85 a optimista*1.15 (incluye siempre el precio)
   const rf = ref(e);
-  if (rf.na) return `<p class="note" style="text-align:center;margin:10px 0 0">${e.mk === "MP" ? "Los analistas no publican precio objetivo de materias primas." : "Sin precio objetivo de analistas todavía: llega con la próxima actualización."}</p>`;
-  let lo = Math.min(rf.buy * 0.75, e.pes * 0.9), hi = Math.max(rf.sell * 1.25, e.opt * 1.05);
+  if (rf.na) return `<p class="note" style="text-align:center;margin:10px 0 0">${S.w !== -1 ? "Sin beneficios positivos no hay valor fundamental: mira el escenario Técnico o el de Analistas." : e.mk === "MP" ? "Los analistas no publican precio objetivo de materias primas." : "Sin precio objetivo de analistas todavía: llega con la próxima actualización."}</p>`;
+  const kk = (fvA(e) || rf.v) / (e.fv || rf.v);
+  let lo = Math.min(rf.buy * 0.75, (e.pes ?? rf.v * 0.8) * kk * 0.9), hi = Math.max(rf.sell * 1.25, (e.opt ?? rf.v * 1.2) * kk * 1.05);
   if (p != null) { lo = Math.min(lo, p * 0.95); hi = Math.max(hi, p * 1.05); }
   const x = (v) => ((v - lo) / (hi - lo)) * 100;
   const b = x(rf.buy), s = x(rf.sell);
@@ -604,6 +622,10 @@ function dibujar(e) {
   const W = box.clientWidth, H = box.clientHeight, dpr = window.devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  if (!S.ser[e.t]) {
+    c.fillStyle = "#636a76"; c.font = "600 15px -apple-system"; c.textAlign = "center"; c.fillText("Cargando gráfico…", W / 2, H / 2);
+    cargarSerie(e.t).then(() => { if ($("#chart") && S.sel[S.tab] === e.t) dibujar(e); }); return;
+  }
   if (s.length < 2) {
     c.fillStyle = "#636a76"; c.font = "600 15px -apple-system"; c.textAlign = "center";
     c.fillText("Las cotizaciones llegan con el próximo cierre", W / 2, H / 2); return;
@@ -638,8 +660,8 @@ function dibujar(e) {
   // líneas de umbral
   const hl = (key, col, dash, txt) => { if (na) return; c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash(dash); c.beginPath();
     rv.forEach((r, i) => { const y = Y(r[key]); i ? c.lineTo(X(i), y) : c.moveTo(X(i), y); }); c.stroke(); c.setLineDash([]);
-    const y0 = Y(rv[0][key]); if (y0 < T - 4 || y0 > H - B) return;
-    c.font = "700 11px -apple-system"; c.fillStyle = col; c.textAlign = "left"; c.fillText(txt, 8, y0 - 5); };
+    const y0 = Y(rv[rv.length - 1][key]); if (y0 < T - 4 || y0 > H - B) return;
+    c.font = "700 11px -apple-system"; c.fillStyle = col; c.textAlign = "right"; c.fillText(txt, W - 22, y0 - 5); };
   hl("sell", "rgba(255,90,110,.7)", [3, 4], "VENTA " + num(r0.sell, e.cur));
   hl("v", "rgba(255,255,255,.85)", [7, 5], "VALOR " + num(r0.v, e.cur));
   hl("buy", "rgba(34,211,166,.8)", [3, 4], "COMPRA " + num(r0.buy, e.cur));

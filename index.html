@@ -524,38 +524,59 @@ function rankHTML(lista) {
 
 // ---------- recomendación: solo las que están en zona de compra ----------
 function renderReco() {
-  const a = ESC.find((x) => x.w === S.w) || ESC[0];
+  // Filtro: escenarios elegidos (uno, varios o todos) y si debe cumplir todos o alguno
+  let sel = store.get("sq-reco", [0]).filter((w) => ESC.some((x) => x.w === w));
+  if (!sel.length) sel = [0];
+  const modo = store.get("sq-reco-modo", "todos");
+  sel = ESC.map((x) => x.w).filter((w) => sel.includes(w)); // en el orden de ESC
+  const w0 = sel[0], antes = S.w; S.w = w0;
   const mias = new Set(S.cart.map((c) => c.t));
-  const enCompra = S.val.empresas.filter((e) => precio(e) != null && zona(precio(e), e) === "compra")
-    .map((e) => ({ e, d: diff(e) })).sort((x, y) => x.d - y.d);
-  const item = ({ e, d }) => { const p = precio(e), r = ref(e), bajo = (1 - p / r.buy) * 100;
+  const cumple = (e, w) => { const p = precio(e), r = ref(e, w); if (p == null || r.na || (w > 0 && !tec(e).vt)) return false; return p < r.buy; };
+  const enCompra = S.val.empresas.filter((e) => modo === "todos" ? sel.every((w) => cumple(e, w)) : sel.some((w) => cumple(e, w)))
+    .map((e) => { const ds = sel.map((w) => { const r = ref(e, w); return r.na ? null : (precio(e) / r.v - 1) * 100; }).filter((x) => x != null);
+      return { e, d: ds.reduce((a, b) => a + b, 0) / (ds.length || 1), n: sel.filter((w) => cumple(e, w)).length }; })
+    .sort((x, y) => y.n - x.n || x.d - y.d);
+  const item = ({ e, d }) => { const p = precio(e), r = ref(e), bajo = r.na ? null : (1 - p / r.buy) * 100;
     return `<button class="reco-item" data-t="${e.t}">
       <div class="reco-top">
         <span class="dot" style="background:var(--buy);box-shadow:0 0 12px var(--buy)"></span>
-        <span class="nm"><b>${esc(e.n)}${mias.has(e.t) ? " 💼" : ""}</b><small class="num">${money(p, e.cur)} · compra &lt; ${money(r.buy, e.cur)}</small></span>
-        <span class="reco-pc num">${pct(d, 0)}<small>vs valor ${money(r.v, e.cur)}</small></span>
+        <span class="nm"><b>${esc(e.n)}${mias.has(e.t) ? " 💼" : ""}</b><small class="num">${money(p, e.cur)}${r.na ? "" : " · compra &lt; " + money(r.buy, e.cur)}</small></span>
+        <span class="reco-pc num">${pct(d, 0)}<small>${sel.length > 1 ? "media de los elegidos" : "vs valor " + money(r.v, e.cur)}</small></span>
       </div>
       ${gauge(e, p)}
-      <div class="reco-esc">${ESC.map((x) => { const rx = ref(e, x.w), sin = x.w > 0 && !tec(e).vt;
-        return `<span class="${!sin && !rx.na && p < rx.buy ? "si" : ""}">${!sin && !rx.na && p < rx.buy ? "✓ " : ""}${x.n.replace(" plazo", "")}</span>`; }).join("")}</div>
-      <p class="note" style="margin:8px 0 0">${bajo >= 0 ? `Un ${nf(bajo, 1)}% por debajo del nivel de compra` : ""} · ${NOMMK[TABMK[e.mk]]}</p>
+      <div class="reco-esc">${ESC.map((x) => { const ok = cumple(e, x.w);
+        return `<span class="${ok ? "si" : ""}" style="${sel.includes(x.w) ? "outline:1px solid rgba(255,255,255,.25)" : ""}">${ok ? "✓ " : ""}${x.n.replace(" plazo", "")}</span>`; }).join("")}</div>
+      <p class="note" style="margin:8px 0 0">${bajo != null && bajo >= 0 ? `Un ${nf(bajo, 1)}% por debajo del nivel de compra (${(ESC.find((x) => x.w === w0)).n.toLowerCase()}) · ` : ""}${NOMMK[TABMK[e.mk]]}</p>
     </button>`; };
   const grupo = (mk, t) => { const l = enCompra.filter((x) => x.e.mk === mk);
     return `<div class="h2">${t} <span style="color:var(--buy)">· ${l.length}</span></div>` +
-      (l.length ? l.map(item).join("") : `<div class="card empty">Ahora mismo ninguna está en zona de compra en este escenario.</div>`); };
+      (l.length ? l.map(item).join("") : `<div class="card empty">Ninguna cumple ahora mismo los escenarios elegidos.</div>`); };
+  const nombres = sel.map((w) => ESC.find((x) => x.w === w).n.toLowerCase());
   $("#view").innerHTML = `
-    ${mezclaHTML()}
+    <div class="card" style="padding:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b>Escenarios</b><span class="hero-sec">elige uno o varios</span></div>
+      <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-rw="${x.w}" class="${sel.includes(x.w) ? "on" : ""}">${sel.includes(x.w) ? "✓ " : ""}${x.n.replace(" plazo", "")}</button>`).join("")}</div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" data-todos="1" style="flex:1">Marcar todos</button>
+        <div class="ranges" style="flex:1.4;margin:0"><button data-modo="todos" class="${modo === "todos" ? "on" : ""}">Cumple todos</button><button data-modo="alguno" class="${modo === "alguno" ? "on" : ""}">Alguno</button></div>
+      </div>
+    </div>
     <div class="card reco-hero">
       <div class="big num">${enCompra.length}</div>
       <div style="font-weight:700;margin-top:6px">${enCompra.length === 1 ? "empresa en zona de compra" : "empresas en zona de compra"}</div>
-      <div class="hero-sec" style="margin-top:4px">Escenario ${a.n.toLowerCase()} · ${a.d}</div>
+      <div class="hero-sec" style="margin-top:4px">${sel.length === 1 ? "Escenario " + nombres[0] : (modo === "todos" ? "En todos estos escenarios: " : "En al menos uno de: ") + nombres.join(", ")}</div>
     </div>
     ${grupo("ES", "🇪🇸 IBEX 35")}
     ${grupo("US", "🇺🇸 EE. UU.")}
     ${grupo("MP", "🪙 Materias primas")}
-    <p class="note" style="text-align:center;margin:18px 0">Las etiquetas de abajo muestran en qué escenarios está también en compra. Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
+    <p class="note" style="text-align:center;margin:18px 0">Las etiquetas ✓ muestran en qué escenarios está en compra cada una (recuadradas, las que has elegido). Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
+  S.w = antes;
   document.querySelectorAll(".reco-item").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
-  bindMezcla();
+  document.querySelectorAll("[data-rw]").forEach((b) => b.onclick = () => { const w = +b.dataset.rw;
+    const n = sel.includes(w) ? sel.filter((x) => x !== w) : [...sel, w]; if (!n.length) return toast("Elige al menos un escenario");
+    store.set("sq-reco", n); renderReco(); });
+  document.querySelector("[data-todos]").onclick = () => { store.set("sq-reco", ESC.map((x) => x.w)); renderReco(); };
+  document.querySelectorAll("[data-modo]").forEach((b) => b.onclick = () => { store.set("sq-reco-modo", b.dataset.modo); renderReco(); });
 }
 
 function verZona(z) {

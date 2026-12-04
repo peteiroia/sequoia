@@ -87,8 +87,22 @@ const fx = {};
 try { fx.EURUSD = await yahoo("EURUSD=X"); } catch (err) { fallos.push(`EURUSD: ${err.message}`); fx.EURUSD = (await leer("data/resumen.json", {})).fx?.EURUSD; }
 const eurusd = fx.EURUSD ? fx.EURUSD[fx.EURUSD.length - 1][1] : null;
 
+// Clima de mercado: volatilidad (VIX) y caídas de los índices, para avisar de incertidumbre
+const mercado = {};
+for (const [k, sym] of [["vix", "^VIX"], ["sp", "^GSPC"], ["ndx", "^NDX"], ["ibex", "^IBEX"]]) {
+  try {
+    const s = await yahoo(sym), c = s.map((x) => x[1]), n = c.length, u = c[n - 1];
+    const max52 = Math.max(...c.slice(-252));
+    mercado[k] = { p: u, f: s[n - 1][0], d1: r3((u / c[n - 2] - 1) * 100), d5: r3((u / c[Math.max(0, n - 6)] - 1) * 100),
+      dd: r3((u / max52 - 1) * 100), m200: r3(c.slice(-200).reduce((a, b) => a + b, 0) / Math.min(200, n)) };
+  } catch (err) { fallos.push(`${k}: ${err.message}`); }
+  await espera(120);
+}
+
 // ---------- 2) Yahoo con sesión (analistas, fundamentales) ----------
-let analistas = (await leer("data/analistas.json", {})).datos || {};
+const anPrev = await leer("data/analistas.json", {});
+let analistas = anPrev.datos || {};
+const anHist = anPrev.hist || {}; // historia del precio objetivo medio (un punto cada vez que cambia)
 let historial = (await leer("data/historial.json", {})).datos || {};
 const auto = [];
 let anOk = 0, hOk = 0, aOk = 0;
@@ -208,9 +222,13 @@ for (const [t, s] of Object.entries(series)) for (let i = Math.max(1, s.length -
 }
 
 const ahora = new Date().toISOString();
-await writeFile("data/resumen.json", JSON.stringify({ actualizado: ahora, eurusd, fx, datos: resumen }));
+await writeFile("data/resumen.json", JSON.stringify({ actualizado: ahora, eurusd, fx, mercado, datos: resumen }));
 await writeFile("data/auto.json", JSON.stringify({ actualizado: ahora, empresas: auto }));
-await writeFile("data/analistas.json", JSON.stringify({ actualizado: ahora, nuevos: anOk, datos: analistas }));
+for (const [t, a] of Object.entries(analistas)) {
+  const h = (anHist[t] = anHist[t] || []), u = h[h.length - 1];
+  if (!u || Math.abs(u[1] / a.m - 1) > 0.0005) { if (u && u[0] === hoy) h[h.length - 1] = [hoy, a.m]; else h.push([hoy, a.m]); }
+}
+await writeFile("data/analistas.json", JSON.stringify({ actualizado: ahora, nuevos: anOk, datos: analistas, hist: anHist }));
 await writeFile("data/historial.json", JSON.stringify({ actualizado: ahora, nuevos: hOk, datos: historial }));
 await writeFile("data/senales.json", JSON.stringify({ actualizado: ahora, cambios: [], fallos, avisosCalidad }, null, 1));
 console.log(`Series: ${Object.keys(series).length} · automáticas: ${aOk} · analistas: ${anOk} · historial: ${hOk} · fallos: ${fallos.length}`);

@@ -118,6 +118,18 @@ button{cursor:pointer}
 .tabbar button{white-space:nowrap;letter-spacing:-.04em;font-size:9.5px;min-width:0}
 .tabbar .in{gap:2px!important;padding:5px!important}
 .star{font-size:24px;line-height:1;color:var(--mut);vertical-align:2px;padding:0 4px}
+.seg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
+.seg-top .star{font-size:18px}
+.seg-cv{width:100%;height:170px;display:block;margin:10px 0 6px}
+.seg-leg{display:flex;flex-wrap:wrap;gap:6px 12px}
+.seg-l{font-size:11.5px;color:var(--mut);display:inline-flex;align-items:center;gap:5px}
+.seg-l i{display:inline-block;width:14px;height:2px;border-radius:2px}
+.clima{display:block;width:100%;text-align:left;border-radius:16px;padding:10px 14px;margin-bottom:12px;border:1px solid var(--line);background:var(--card)}
+.clima b{display:block;font-size:14px}.clima span{font-size:12px;color:var(--mut)}
+.clima.calma{padding:7px 14px}.clima.calma b{font-size:13px;display:inline;margin-right:6px;color:var(--mut)}
+.clima.moderada{border-color:rgba(255,213,79,.35)}
+.clima.alta{border-color:rgba(255,160,60,.5);background:linear-gradient(135deg,rgba(255,160,60,.16),rgba(255,160,60,.04)),var(--card)}
+.clima.extrema{border-color:rgba(255,90,110,.6);background:linear-gradient(135deg,rgba(255,90,110,.2),rgba(255,90,110,.05)),var(--card)}
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -387,16 +399,18 @@ async function cargar() {
   S.ind = { SP: new Set((ix && ix.SP) || []), NDX: new Set((ix && ix.NDX) || []) };
   S.ix = store.get("sq-ix", "todas"); if (!IXN[S.ix]) S.ix = "todas";
   S.ser = {}; S.res = {};
-  if (rs) { S.pre = { actualizado: rs.actualizado, eurusd: rs.eurusd, fx: rs.fx }; S.res = rs.datos || {}; }
+  if (rs) { S.pre = { actualizado: rs.actualizado, eurusd: rs.eurusd, fx: rs.fx }; S.res = rs.datos || {}; S.mkt = rs.mercado || {}; }
   else { const p = await j("data/precios.json"); S.pre = p; if (p) for (const [t, s] of Object.entries(p.series || {})) S.ser[t] = s; } // formato antiguo
+  S.aviso = await j("data/aviso.json");
   const ya = new Set(v.empresas.map((e) => e.t));
   v.empresas = v.empresas.concat(((au && au.empresas) || []).filter((e) => !ya.has(e.t)));
   S.val = v; S.idx = Object.fromEntries(v.empresas.map((e) => [e.t, e]));
   S.cart = store.get("sq-cartera", []);
   S.w = store.get("sq-w", 0); if (!ESC.some((x) => x.w === S.w)) S.w = 0;
   S.fav = store.get("sq-fav", []);
+  S.favD = store.get("sq-favD", {}); S.segR = store.get("sq-segR", "fav");
   S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", fav: "EUR", cartera: "EUR" }, store.get("sq-monT", {}));
-  try { const a = await fetch("data/analistas.json", { cache: "no-cache" }); if (a.ok) S.an = (await a.json()).datos || {}; } catch {}
+  try { const a = await fetch("data/analistas.json", { cache: "no-cache" }); if (a.ok) { const aj = await a.json(); S.an = aj.datos || {}; S.anH = aj.hist || {}; } } catch {}
   try { const h = await fetch("data/historial.json", { cache: "no-cache" }); if (h.ok) S.hist = (await h.json()).datos || {}; } catch {}
   const h = location.hash.slice(1).split("/");
   if (["es", "us", "mp", "cartera", "reco", "fav"].includes(h[0])) S.tab = h[0];
@@ -428,6 +442,7 @@ function renderMercado() {
   lista.forEach((x) => n[zona(precio(x), x)]++);
   const f = fechaP(e);
   $("#view").innerHTML = `
+    ${climaHTML()}
     <div class="pills">
       <button class="pill buy" data-z="compra"><span class="n num">${n.compra}</span><span class="l">Compra ›</span></button>
       <button class="pill fair" data-z="justo"><span class="n num">${n.justo}</span><span class="l">Valor justo ›</span></button>
@@ -614,6 +629,7 @@ function renderReco() {
       (l.length ? l.map(item).join("") : `<div class="card empty">Ninguna cumple ahora mismo los escenarios elegidos.</div>`); };
   const nombres = sel.map((w) => ESC.find((x) => x.w === w).n.toLowerCase());
   $("#view").innerHTML = `
+    ${climaHTML()}
     <div class="card" style="padding:14px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b>Escenarios</b><span class="hero-sec">elige uno o varios</span></div>
       <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-rw="${x.w}" class="${sel.includes(x.w) ? "on" : ""}">${sel.includes(x.w) ? "✓ " : ""}${x.n}</button>`).join("")}</div>
@@ -643,25 +659,113 @@ function renderReco() {
 // ---------- favoritos ----------
 const esFav = (t) => (S.fav || []).includes(t);
 function cambiarFav(t) {
-  S.fav = esFav(t) ? S.fav.filter((x) => x !== t) : [...S.fav, t]; store.set("sq-fav", S.fav);
+  if (esFav(t)) { S.fav = S.fav.filter((x) => x !== t); delete S.favD[t]; }
+  else { S.fav = [...S.fav, t]; S.favD[t] = fechaP(emp(t)) || new Date().toISOString().slice(0, 10); }
+  store.set("sq-fav", S.fav); store.set("sq-favD", S.favD);
   toast(esFav(t) ? "★ Añadida a favoritos" : "Quitada de favoritos"); render();
+}
+// Seguimiento de un favorito: precio real frente a los 6 valores de referencia, día a día
+const SEGC = { p: ["Precio real", "#f6d98b"], 0: ["Fundamental", "#ffffff"], 15: ["Largo plazo", "#b9c4d6"], 30: ["Medio plazo", "#8d9bb3"],
+  40: ["Corto plazo", "#6b7a94"], 100: ["Técnico", "#7daaff"], "-1": ["Analistas", "#c48bff"] };
+function anAt(t, d) { const h = S.anH?.[t]; if (h && h.length) { let v = null; for (const [f, m] of h) { if (f <= d) v = m; else break; } return v; }
+  return d >= (fechaP(emp(t)) || "9") ? S.an[t]?.m ?? null : null; }
+function segDatos(e) {
+  const s = serie(e.t); if (!s.length) return null;
+  const desde = S.segR === "fav" ? (S.favD[e.t] || s[s.length - 1][0]) : s[Math.max(0, s.length - (S.segR === "1M" ? 22 : 66))][0];
+  const T7 = tec(e), out = [];
+  s.forEach(([d, p], i) => { if (d < desde) return;
+    const k = kf(e.cur, d) ?? 1, f = fvAt(e, d), vt = T7.vtAt(i), row = { d, p: p * k };
+    for (const w of [0, 15, 30, 40, 100]) { const ww = vt ? w / 100 : 0; row[w] = f == null ? (w === 100 && vt ? vt * k : null) : ((1 - ww) * f + ww * (vt || f)) * k; }
+    const a = anAt(e.t, d); row[-1] = a == null ? null : a * k; out.push(row); });
+  return { desde, filas: out };
+}
+function dibujarSeg(cv, e) {
+  const sd = segDatos(e), W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  if (!sd) { c.fillStyle = "#636a76"; c.font = "600 13px -apple-system"; c.textAlign = "center"; c.fillText("Cargando…", W / 2, H / 2); return; }
+  const F = sd.filas, keys = ["0", "15", "30", "40", "100", "-1", "p"];
+  const vals = F.flatMap((r) => keys.map((k) => r[k]).filter((v) => v != null && isFinite(v)));
+  if (!vals.length) return;
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo || hi * 0.05) * 0.1; lo -= pad; hi += pad;
+  const L = 6, R = 6, T = 10, B = 18, n = F.length;
+  const X = (i) => (n === 1 ? W / 2 : L + (i / (n - 1)) * (W - L - R)), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  for (const k of keys) {
+    const col = SEGC[k][0] && SEGC[k][1]; c.strokeStyle = col; c.fillStyle = col;
+    c.lineWidth = k === "p" ? 2.6 : 1.4; c.setLineDash(k === "-1" ? [4, 3] : []);
+    c.beginPath(); let st = false;
+    F.forEach((r, i) => { const v = r[k]; if (v == null || !isFinite(v)) { st = false; return; } st ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)); st = true; });
+    c.stroke(); c.setLineDash([]);
+    const u = F[n - 1][k]; if (u != null && isFinite(u)) { c.beginPath(); c.arc(X(n - 1), Y(u), k === "p" ? 4 : 2.5, 0, 7); c.fill(); }
+  }
+  c.font = "600 10px -apple-system"; c.fillStyle = "#636a76"; const fd = (d) => d.split("-").reverse().slice(0, 2).join("/");
+  c.textAlign = "left"; c.fillText(fd(F[0].d), L, H - 4); c.textAlign = "right"; c.fillText(fd(F[n - 1].d), W - R, H - 4);
+}
+function segHTML(e) {
+  const p = precio(e), dias = S.favD[e.t] ? S.favD[e.t].split("-").reverse().join("/") : "hoy";
+  const filas = ESC.map((x) => { const r = ref(e, x.w); if (r.na || (x.w > 0 && x.w !== -1 && !tec(e).vt)) return "";
+    const d = (p / r.v - 1) * 100, z = p < r.buy ? "compra" : p > r.sell ? "venta" : "justo";
+    return `<span class="seg-l"><i style="background:${SEGC[x.w][1]}"></i>${x.n} <b class="num" style="color:${COL[z]}">${pct(d, 0)}</b></span>`; }).join("");
+  const nCompra = ESC.filter((x) => { const r = ref(e, x.w); return !r.na && !(x.w > 0 && !tec(e).vt) && p < r.buy; }).length;
+  const nVal = ESC.filter((x) => { const r = ref(e, x.w); return !r.na && !(x.w > 0 && !tec(e).vt); }).length;
+  return `<div class="card seg">
+    <div class="seg-top" data-t="${e.t}"><div><b>${esc(e.n)}</b> <span class="star on" data-fav="${e.t}">★</span><div class="hero-sec">${NOMMK[TABMK[e.mk]]} · favorito desde ${dias}</div></div>
+      <div style="text-align:right"><div class="num" style="font-size:20px;font-weight:800">${money(p, e.cur)}</div><div class="hero-sec">en compra en <b style="color:${nCompra ? "var(--buy)" : "var(--mut)"}">${nCompra} de ${nVal}</b></div></div></div>
+    <canvas class="seg-cv" data-seg="${e.t}"></canvas>
+    <div class="seg-leg"><span class="seg-l"><i style="background:${SEGC.p[1]};height:3px"></i>Precio real</span>${filas}</div>
+  </div>`;
 }
 function renderFav() {
   const l = S.fav.map(emp).filter(Boolean);
   const n = { compra: 0, justo: 0, venta: 0 }; l.forEach((x) => n[zona(precio(x), x)]++);
   $("#view").innerHTML = l.length ? `
+    ${climaHTML()}
     <div class="pills">
       <div class="pill buy"><span class="n num">${n.compra}</span><span class="l">Compra</span></div>
       <div class="pill fair"><span class="n num">${n.justo}</span><span class="l">Valor justo</span></div>
       <div class="pill sell"><span class="n num">${n.venta}</span><span class="l">Venta</span></div>
     </div>
-    ${mezclaHTML()}
-    <div class="h2">⭐ Mis favoritos <span style="color:var(--mut)">· ${l.length}</span></div>
-    <div class="rank">${rankHTML(l)}</div>
-    <p class="note" style="text-align:center;margin:18px 0">Ordenados de más barato a más caro según el escenario elegido. Para quitar uno, ábrelo y toca la ★.</p>`
+    <div class="card" style="padding:12px 14px"><b>Seguimiento</b> <span class="hero-sec">· precio real frente a los 6 valores de referencia</span>
+      <div class="ranges" style="margin:10px 0 0">${[["fav", "Desde que es favorito"], ["1M", "1 mes"], ["3M", "3 meses"]].map(([k, t]) => `<button data-segr="${k}" class="${S.segR === k ? "on" : ""}" style="font-size:13px">${t}</button>`).join("")}</div>
+      <p class="note" style="margin:8px 0 0">${S.segR === "fav" ? "La gráfica empieza el día que marcas la estrella y crece con cada cierre." : "Vista hacia atrás (la línea de analistas solo existe desde hoy)."} El % es cuánto está el precio por encima (+) o por debajo (−) de cada valor; en verde, zona de compra.</p></div>
+    ${l.map(segHTML).join("")}
+    <p class="note" style="text-align:center;margin:18px 0">Toca el nombre para abrir su ficha. Para quitar un favorito, toca su ★.</p>`
     : `<div class="card empty" style="margin-top:20px"><div style="font-size:40px">☆</div><b style="display:block;margin:8px 0;color:var(--text)">Aún no tienes favoritos</b>Abre cualquier empresa o materia prima y toca la estrella ☆ junto a su nombre para tenerla aquí.</div>`;
-  document.querySelectorAll(".ritem").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
-  bindMezcla();
+  document.querySelectorAll(".seg-top").forEach((b) => b.onclick = (ev) => { if (ev.target.closest("[data-fav]")) return; elegir(b.dataset.t, true); });
+  document.querySelectorAll("[data-segr]").forEach((b) => b.onclick = () => { S.segR = b.dataset.segr; store.set("sq-segR", S.segR); renderFav(); });
+  document.querySelectorAll("[data-seg]").forEach((cv) => { const e = emp(cv.dataset.seg); dibujarSeg(cv, e);
+    if (!S.ser[e.t]) cargarSerie(e.t).then(() => { if (S.tab === "fav") dibujarSeg(cv, e); }); });
+}
+
+// ---------- clima de mercado: incertidumbre y sucesos importantes ----------
+function clima() {
+  const m = S.mkt || {}, v = m.vix?.p, idx = ["sp", "ndx", "ibex"].map((k) => m[k]).filter(Boolean);
+  const min = (f) => Math.min(...idx.map((x) => x[f]).filter((x) => x != null), 0);
+  const d1 = min("d1"), d5 = min("d5"), dd = min("dd");
+  let n = "calma";
+  if (v >= 20) n = "moderada";
+  if (v >= 25 || d1 <= -3 || d5 <= -7 || dd <= -10) n = "alta";
+  if (v >= 35 || d1 <= -5 || dd <= -20) n = "extrema";
+  return { n, v, d1, d5, dd };
+}
+function climaHTML() {
+  const c = clima(), a = S.aviso, hoy = new Date().toISOString().slice(0, 10);
+  const av = a && a.activo && (!a.hasta || a.hasta >= hoy) ? `<button class="clima ${a.nivel === "alto" ? "extrema" : "alta"}" data-clima="aviso"><b>📰 ${esc(a.titulo)}</b><span>${esc(a.texto)}</span></button>` : "";
+  if (c.v == null && !av) return "";
+  const T = { calma: ["🟢", "Mercado en calma"], moderada: ["🟡", "Algo de nerviosismo"], alta: ["🟠", "Incertidumbre alta"], extrema: ["🔴", "Incertidumbre extrema"] }[c.n];
+  const det = [c.v != null ? `VIX ${nf(c.v, 0)}` : "", c.d1 <= -2 ? `caída de ${nf(-c.d1, 1)}% hoy` : "", c.dd <= -10 ? `${nf(-c.dd, 0)}% bajo máximos` : ""].filter(Boolean).join(" · ");
+  return av + (c.v == null ? "" : `<button class="clima ${c.n}" data-clima="mkt"><b>${T[0]} ${T[1]}</b><span>${det}${c.n === "alta" || c.n === "extrema" ? " · las zonas de compra pueden seguir bajando" : ""} ⓘ</span></button>`);
+}
+function verClima(tipo) {
+  const m = S.mkt || {}, c = clima(), a = S.aviso;
+  const fila = (k, n) => m[k] ? `<p><b>${n}:</b> ${pct(m[k].d1, 1)} hoy · ${pct(m[k].d5, 1)} en 5 sesiones · ${nf(m[k].dd, 1)}% desde su máximo de 52 semanas</p>` : "";
+  $("#sheet-body").innerHTML = tipo === "aviso" && a ? `<h3>📰 ${esc(a.titulo)}</h3><div class="fuente"><p>${esc(a.texto)}</p>${a.fecha ? `<p class="hero-sec">Aviso del ${a.fecha.split("-").reverse().join("/")}</p>` : ""}
+      <p>Un suceso así puede mover mucho los precios y hacer que los valores fundamentales queden desfasados hasta los próximos resultados. Tómalo con prudencia.</p></div><button class="btn full" id="b-ok" style="margin-top:16px">Entendido</button>`
+    : `<h3>Clima de mercado</h3><div class="fuente">
+      <p><b>VIX (miedo en Wall Street):</b> ${m.vix ? nf(m.vix.p, 1) : "—"}. Por debajo de 20, calma; de 20 a 25, nerviosismo; más de 25, incertidumbre alta; más de 35, pánico.</p>
+      ${fila("sp", "S&P 500")}${fila("ndx", "Nasdaq 100")}${fila("ibex", "IBEX 35")}
+      <p>Con incertidumbre alta, lo barato puede abaratarse más y los valores de referencia se basan en beneficios que pueden cambiar. Por eso, en esos momentos las señales de compra son menos fiables.</p>
+      <p class="hero-sec">Fuente: Yahoo Finance, al cierre de cada día.</p></div><button class="btn full" id="b-ok" style="margin-top:16px">Entendido</button>`;
+  $("#b-ok").onclick = cerrarSheet; abrirSheet();
 }
 
 function verZona(z) {
@@ -1007,6 +1111,7 @@ document.addEventListener("click", (ev) => { const el = ev.target.closest && ev.
   $("#sheet-body").innerHTML = `<h3>${t}</h3><p style="line-height:1.55;color:var(--text)">${d}</p><button class="btn full" id="b-ok" style="margin-top:16px">Entendido</button>`;
   $("#b-ok").onclick = cerrarSheet; abrirSheet(); });
 document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest("#b-lock")) bloquear();
+  const cl = ev.target.closest && ev.target.closest("[data-clima]"); if (cl) return verClima(cl.dataset.clima);
   const f = ev.target.closest && ev.target.closest("[data-fav]"); if (f) { ev.stopPropagation(); cambiarFav(f.dataset.fav); } });
 $("#b-mon").onclick = () => {
   const u = (k) => { const e = S.val.empresas.find((x) => x.t === "SAN") || S.val.empresas[0]; return k; };

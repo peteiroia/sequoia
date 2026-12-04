@@ -46,7 +46,36 @@ for (const e of val.empresas) {
   await new Promise((r) => setTimeout(r, 250));
 }
 let eurusd = null;
-try { const fx = await yahoo("EURUSD=X"); eurusd = fx[fx.length - 1][1]; } catch {}
+// Divisas para comparar: euro/dólar, oro (de la serie ORO) y bitcoin, con su historia para el gráfico
+let previoFx = {};
+try { previoFx = JSON.parse(await readFile("data/precios.json", "utf8")).fx || {}; } catch {}
+const fxs = {};
+for (const [k, sym] of [["EURUSD", "EURUSD=X"], ["BTC", "BTC-USD"]]) {
+  try { fxs[k] = await yahoo(sym); } catch (err) { fallos.push(`${k}: ${err.message}`); if (previoFx[k]) fxs[k] = previoFx[k]; }
+}
+if (series.ORO) fxs.XAU = series.ORO; else if (previoFx.XAU) fxs.XAU = previoFx.XAU;
+if (fxs.EURUSD) eurusd = fxs.EURUSD[fxs.EURUSD.length - 1][1];
+
+// Precio objetivo medio de los analistas (Yahoo Finance). Si falla, se conserva el último conocido.
+let analistas = {};
+try { analistas = JSON.parse(await readFile("data/analistas.json", "utf8")).datos || {}; } catch {}
+let anOk = 0;
+try {
+  const r0 = await fetch("https://fc.yahoo.com", { headers: UA, redirect: "manual" });
+  const ck = (r0.headers.getSetCookie ? r0.headers.getSetCookie() : [r0.headers.get("set-cookie") || ""]).map((c) => c.split(";")[0]).filter(Boolean).join("; ");
+  const crumb = await (await fetch("https://query2.finance.yahoo.com/v1/test/getcrumb", { headers: { ...UA, cookie: ck } })).text();
+  if (!crumb || crumb.length > 40 || /</.test(crumb)) throw new Error("sin crumb");
+  for (const e of val.empresas) {
+    if (e.mk === "MP") continue;
+    try {
+      const r = await fetch(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(e.y)}?modules=financialData&crumb=${encodeURIComponent(crumb)}`, { headers: { ...UA, cookie: ck } });
+      const fd = (await r.json())?.quoteSummary?.result?.[0]?.financialData;
+      const m = fd?.targetMeanPrice?.raw, n = fd?.numberOfAnalystOpinions?.raw;
+      if (m > 0) { analistas[e.t] = { m: Math.round(m * 1000) / 1000, n: n || null, hi: fd?.targetHighPrice?.raw ?? null, lo: fd?.targetLowPrice?.raw ?? null }; anOk++; }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 200));
+  }
+} catch (err) { fallos.push(`Analistas: ${err.message}`); }
 
 // Control de calidad: un salto de más del 25% en un día se marca para revisar
 const avisosCalidad = [];
@@ -64,7 +93,7 @@ const PESOS = [0, 15, 30, 40, 100]; // Fundamental, Largo, Medio, Corto, Técnic
 const cambios = [];
 for (const e of val.empresas) {
   const s = series[e.t];
-  if (!s || s.length < 2) continue;
+  if (!s || s.length < 2 || e.mk === "MP") continue;
   const c = s.map((x) => x[1]);
   const [fHoy, pHoy] = s[s.length - 1], pAyer = c[c.length - 2];
   const vtHoy = vtec(c), vtAyer = vtec(c.slice(0, -1));
@@ -78,7 +107,8 @@ for (const e of val.empresas) {
 }
 
 const ahora = new Date().toISOString();
-await writeFile("data/precios.json", JSON.stringify({ actualizado: ahora, eurusd, series }));
+await writeFile("data/precios.json", JSON.stringify({ actualizado: ahora, eurusd, fx: fxs, series }));
+await writeFile("data/analistas.json", JSON.stringify({ actualizado: ahora, nuevos: anOk, datos: analistas }));
 await writeFile("data/senales.json", JSON.stringify({ actualizado: ahora, cambios, fallos, avisosCalidad }, null, 1));
 console.log(`Series: ${Object.keys(series).length} · cambios: ${cambios.length} · fallos: ${fallos.length}`);
 fallos.forEach((f) => console.log("FALLO", f));

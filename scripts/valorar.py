@@ -218,5 +218,24 @@ for t,y,n,sk,cap,pr,bai,En,adj,nota in US2:
     out.append(dict(t=t,y=y,n=n,mk="US",cur="USD",sec=SECN[sk],fv=round(fv,2),pes=round(pes,2),opt=round(opt,2),m=m,
       buy=round(fv*(1-m),2),sell=round(fv*(1+m),2),g=g,r=r,base=base,risk=RISK[sk],conf=adj.get("conf","media"),p0=round(pr,2)))
 
+# ---- Materias primas (4-dic-2026) ----
+# Valor de referencia = precio de equilibrio a largo plazo: coste total del productor marginal (curva de costes) más la prima
+# necesaria para que entre nueva oferta (precio de incentivo). No hay flujos de caja que descontar.
+MP = [ # t, yahoo, nombre, unidad, valor, margen, base, riesgo, fiabilidad
+ ("ORO","GC=F","Oro","por onza",3200,0.35,"Coste total del productor marginal ~2.600 $/oz (AISC medio récord 1.930 $/oz en el 2T 2026) + prima de incentivo","Muy alto: activo monetario; lo mueven los bancos centrales y los tipos reales, no el coste","baja"),
+ ("PLATA","SI=F","Plata","por onza",35,0.35,"Precio de incentivo ~35 $/oz (el 70% se extrae como subproducto)","Muy alto: mitad metal industrial, mitad refugio","baja"),
+ ("PLATINO","PL=F","Platino","por onza",1500,0.35,"Coste del productor marginal sudafricano + incentivo ~1.500 $/oz","Alto: depende del motor diésel e híbrido","baja"),
+ ("COBRE","HG=F","Cobre","por libra",5.0,0.30,"Precio de incentivo a largo plazo ~5,0 $/lb (~11.000 $/t) para nuevas minas","Alto: China, aranceles y escasez de concentrado","media"),
+ ("URANIO","UX=F","Uranio","por libra",90,0.30,"Precio de incentivo ~90 $/lb U3O8 (contrato a largo plazo ~97 $/lb)","Alto: mercado pequeño y poco líquido","media"),
+ ("BRENT","BZ=F","Petróleo Brent","por barril",70,0.30,"Coste de la producción marginal (esquisto de EE. UU. y aguas profundas) ~65–70 $/barril","Alto: OPEP+ y geopolítica","media"),
+ ("GAS","NG=F","Gas natural (EE. UU.)","por MMBtu",3.75,0.35,"Coste de equilibrio de los productores de EE. UU. ~3,5–4 $/MMBtu","Muy alto: clima y exportaciones de GNL","media"),
+ ("ALUMINIO","ALI=F","Aluminio","por tonelada",2600,0.25,"Coste del productor marginal (energía) ~2.400–2.700 $/t","Medio-alto: China y energía","media"),
+ ("TRIGO","ZW=F","Trigo","por bushel",6.0,0.25,"Coste de producción en EE. UU. y Europa ~6 $/bushel","Alto: cosechas y clima","media"),
+ ("MAIZ","ZC=F","Maíz","por bushel",4.5,0.25,"Coste de producción en EE. UU. ~4,5 $/bushel","Alto: cosechas, clima y biocombustibles","media"),
+]
+for t,y,n,u,fv,m,base,risk,conf in MP:
+    out.append(dict(t=t,y=y,n=n,mk="MP",cur="USD",u=u,sec="Materia prima · precio "+u,**({"div":100} if t in ("TRIGO","MAIZ") else {}),fv=fv,pes=round(fv*0.8,4),opt=round(fv*1.25,4),m=m,
+      buy=round(fv*(1-m),4),sell=round(fv*(1+m),4),g=0,r=0,base=base,risk=risk,conf=conf,p0=None))
+
 json.dump({"fecha_valoracion":"2026-12-04","empresas":out},open("data/valoraciones.json","w"),ensure_ascii=False,indent=1)
 for d in out: print(f"{d['t']:5} fv {d['fv']:>9} pes {d['pes']:>9} opt {d['opt']:>9}  p0 {d['p0']}")

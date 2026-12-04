@@ -303,6 +303,7 @@ function render() {
   $("#b-menu").style.visibility = S.tab === "cartera" || S.tab === "reco" ? "hidden" : "visible";
   document.body.classList.toggle("priv", S.priv);
   $("#b-eye").textContent = S.priv ? "🙈" : "👁";
+  $("#b-eye").style.visibility = S.tab === "cartera" ? "visible" : "hidden";
   if (S.tab === "cartera") return renderCartera();
   if (S.tab === "reco") return renderReco();
   renderMercado();

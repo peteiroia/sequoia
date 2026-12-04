@@ -57,13 +57,16 @@ for (const n of recientes) {
   n.p = p * Math.exp(-horas / 18) + Math.max(0, 3 - horas / 4);
 }
 recientes.sort((a, b) => b.p - a.p);
-const elegidas = [], usadas = [];
+// nombres propios y siglas del titular (OCDE, Lagarde, Nvidia...): dos titulares que comparten uno y algo más son la misma noticia
+const propios = (t) => new Set(t.split(/\s+/).slice(1).filter((w) => /^[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ]{3,}/.test(w)).map((w) => [...palabras(w)][0]).filter(Boolean));
+const elegidas = [], usadas = [], usadasP = [];
 for (const n of recientes) {
-  const pw = palabras(n.t);
+  const pw = palabras(n.t), pp = propios(n.t);
+  if (usadas.some((u, i) => { const c = [...u].filter((w) => pw.has(w)); return c.length >= 2 && c.some((w) => usadasP[i].has(w) && pp.has(w)); })) continue;
   // sin repetir la misma noticia contada por otro medio (comparten nombres o palabras clave)
   if (usadas.some((u) => { const c = [...u].filter((w) => pw.has(w)); return c.length >= 3 || c.filter((w) => w.length >= 6).length >= 2 || c.length / Math.min(u.size, pw.size) >= 0.25; })) continue;
   if (elegidas.filter((e) => e.f === n.f).length >= 3) continue; // como mucho 3 por medio
-  elegidas.push({ t: n.t, url: n.url, f: n.f, d: n.d ? new Date(n.d).toISOString() : null }); usadas.push(pw);
+  elegidas.push({ t: n.t, url: n.url, f: n.f, d: n.d ? new Date(n.d).toISOString() : null }); usadas.push(pw); usadasP.push(pp);
   if (elegidas.length === 10) break;
 }
 console.log(`Titulares: ${todas.length} · recientes: ${recientes.length} · elegidos: ${elegidas.length}`);

@@ -127,6 +127,7 @@ button{cursor:pointer}
 .pad button:active{background:rgba(227,191,99,.2)}
 .mon-btn{font-weight:800;font-size:15px;color:var(--gold);width:auto;min-width:44px;padding:0 10px}
 .ranges.esc{display:grid;grid-template-columns:repeat(3,1fr)}
+.ranges.esc button{font-size:13px;white-space:nowrap;letter-spacing:-.02em;padding:9px 2px}
 .mon-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mon-opts button{padding:16px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line);text-align:left}
 .mon-opts button b{display:block;font-size:20px;margin-bottom:2px}
@@ -499,7 +500,7 @@ function mezclaHTML() {
   const a = ESC.find((x) => x.w === S.w) || ESC[0];
   return `<div class="card" style="padding:14px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b>Escenario</b><span class="hero-sec">${a.d}</span></div>
-    <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-w="${x.w}" class="${x.w === S.w ? "on" : ""}">${x.n.replace(" plazo", "")}</button>`).join("")}</div>
+    <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-w="${x.w}" class="${x.w === S.w ? "on" : ""}">${x.n}</button>`).join("")}</div>
   </div>`;
 }
 function escenariosHTML(e) {
@@ -570,7 +571,7 @@ function renderReco() {
       </div>
       ${gauge(e, p)}
       <div class="reco-esc">${ESC.map((x) => { const ok = cumple(e, x.w);
-        return `<span class="${ok ? "si" : ""}" style="${sel.includes(x.w) ? "outline:1px solid rgba(255,255,255,.25)" : ""}">${ok ? "✓ " : ""}${x.n.replace(" plazo", "")}</span>`; }).join("")}</div>
+        return `<span class="${ok ? "si" : ""}" style="${sel.includes(x.w) ? "outline:1px solid rgba(255,255,255,.25)" : ""}">${ok ? "✓ " : ""}${x.n}</span>`; }).join("")}</div>
       <p class="note" style="margin:8px 0 0">${bajo != null && bajo >= 0 ? `Un ${nf(bajo, 1)}% por debajo del nivel de compra (${(ESC.find((x) => x.w === w0)).n.toLowerCase()}) · ` : ""}${NOMMK[TABMK[e.mk]]}</p>
     </button>`; };
   const grupo = (mk, t) => { const l = enCompra.filter((x) => x.e.mk === mk);
@@ -580,10 +581,10 @@ function renderReco() {
   $("#view").innerHTML = `
     <div class="card" style="padding:14px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b>Escenarios</b><span class="hero-sec">elige uno o varios</span></div>
-      <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-rw="${x.w}" class="${sel.includes(x.w) ? "on" : ""}">${sel.includes(x.w) ? "✓ " : ""}${x.n.replace(" plazo", "")}</button>`).join("")}</div>
+      <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-rw="${x.w}" class="${sel.includes(x.w) ? "on" : ""}">${sel.includes(x.w) ? "✓ " : ""}${x.n}</button>`).join("")}</div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="btn" data-todos="1" style="flex:1">Marcar todos</button>
-        <div class="ranges" style="flex:1.4;margin:0"><button data-modo="todos" class="${modo === "todos" ? "on" : ""}">Cumple todos</button><button data-modo="alguno" class="${modo === "alguno" ? "on" : ""}">Alguno</button></div>
+        <div class="ranges" style="flex:1.4;margin:0"><button style="font-size:13px;white-space:nowrap" data-modo="todos" class="${modo === "todos" ? "on" : ""}">Cumple todos</button><button style="font-size:13px;white-space:nowrap" data-modo="alguno" class="${modo === "alguno" ? "on" : ""}">Alguno</button></div>
       </div>
     </div>
     <div class="card reco-hero">

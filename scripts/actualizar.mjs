@@ -1,0 +1,85 @@
+// Sequoia · actualización de cotizaciones (la ejecuta GitHub Actions tras el cierre de mercado)
+// Descarga los últimos 5 años de cierres diarios de cada valor y calcula las señales (entradas en zona de compra/venta).
+import { readFile, writeFile } from "node:fs/promises";
+
+const UA = { "User-Agent": "Mozilla/5.0 (Sequoia app; +https://github.com/peteiroia/sequoia)" };
+const val = JSON.parse(await readFile("data/valoraciones.json", "utf8"));
+let previo = {};
+try { previo = JSON.parse(await readFile("data/precios.json", "utf8")).series || {}; } catch {}
+
+const dia = (ts, tz) => new Date((ts + (tz || 0)) * 1000).toISOString().slice(0, 10);
+
+async function yahoo(sym) {
+  const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5y&interval=1d&includePrePost=false`;
+  const r = await fetch(u, { headers: UA });
+  if (!r.ok) throw new Error(`Yahoo ${sym} HTTP ${r.status}`);
+  const j = await r.json();
+  const res = j?.chart?.result?.[0];
+  const ts = res?.timestamp || [], cl = res?.indicators?.quote?.[0]?.close || [];
+  const off = res?.meta?.gmtoffset || 0;
+  const out = [];
+  ts.forEach((t, i) => { if (cl[i] != null && isFinite(cl[i])) out.push([dia(t, off), Math.round(cl[i] * 1000) / 1000]); });
+  if (out.length < 5) throw new Error(`Yahoo ${sym}: pocos datos`);
+  return out;
+}
+
+async function stooq(sym, mk) {
+  // Respaldo: stooq.com (ITX.MC → itx.es, AAPL → aapl.us, BRK-B → brk-b.us)
+  const s = mk === "ES" ? sym.replace(/\.MC$/, "").toLowerCase() + ".es" : sym.toLowerCase() + ".us";
+  const r = await fetch(`https://stooq.com/q/d/l/?s=${s}&i=d`, { headers: UA });
+  if (!r.ok) throw new Error(`stooq ${s} HTTP ${r.status}`);
+  const lines = (await r.text()).trim().split("\n").slice(1);
+  const desde = new Date(Date.now() - 1830 * 864e5).toISOString().slice(0, 10);
+  const out = lines.map((l) => l.split(",")).filter((c) => c[0] >= desde && isFinite(+c[4])).map((c) => [c[0], +c[4]]);
+  if (out.length < 5) throw new Error(`stooq ${s}: pocos datos`);
+  return out;
+}
+
+const series = {};
+const fallos = [];
+for (const e of val.empresas) {
+  try { series[e.t] = await yahoo(e.y); }
+  catch (err1) {
+    try { series[e.t] = await stooq(e.y, e.mk); }
+    catch (err2) { fallos.push(`${e.t}: ${err1.message} / ${err2.message}`); if (previo[e.t]) series[e.t] = previo[e.t]; }
+  }
+  await new Promise((r) => setTimeout(r, 250));
+}
+let eurusd = null;
+try { const fx = await yahoo("EURUSD=X"); eurusd = fx[fx.length - 1][1]; } catch {}
+
+// Control de calidad: un salto de más del 25% en un día se marca para revisar
+const avisosCalidad = [];
+for (const [t, s] of Object.entries(series)) {
+  for (let i = 1; i < s.length; i++) {
+    const v = s[i][1] / s[i - 1][1] - 1;
+    if (Math.abs(v) > 0.25 && i > s.length - 6) avisosCalidad.push(`${t} ${s[i][0]}: ${(v * 100).toFixed(1)}%`);
+  }
+}
+
+// Valor técnico = media de las medias móviles de 50 y 200 sesiones (igual que en la app)
+const media = (arr, n) => arr.length >= n ? arr.slice(-n).reduce((a, b) => a + b, 0) / n : null;
+const vtec = (c) => { const m50 = media(c, 50), m200 = media(c, 200); return m50 && m200 ? (m50 + m200) / 2 : m50; };
+const PESOS = [0, 10, 20, 30, 40, 50];
+const cambios = [];
+for (const e of val.empresas) {
+  const s = series[e.t];
+  if (!s || s.length < 2) continue;
+  const c = s.map((x) => x[1]);
+  const [fHoy, pHoy] = s[s.length - 1], pAyer = c[c.length - 2];
+  const vtHoy = vtec(c), vtAyer = vtec(c.slice(0, -1));
+  for (const w of PESOS) {
+    const ref = (vt) => { const k = vt ? w / 100 : 0; const v = (1 - k) * e.fv + k * (vt || e.fv); return { v, buy: v * (1 - e.m), sell: v * (1 + e.m) }; };
+    const zona = (p, r) => (p < r.buy ? "compra" : p > r.sell ? "venta" : "justo");
+    const rHoy = ref(vtHoy), rAyer = ref(vtAyer);
+    const zHoy = zona(pHoy, rHoy), zAyer = zona(pAyer, rAyer);
+    if (zHoy !== zAyer && zHoy !== "justo") cambios.push({ t: e.t, n: e.n, mk: e.mk, cur: e.cur, w, zona: zHoy, p: pHoy, fecha: fHoy, buy: Math.round(rHoy.buy * 1000) / 1000, sell: Math.round(rHoy.sell * 1000) / 1000 });
+  }
+}
+
+const ahora = new Date().toISOString();
+await writeFile("data/precios.json", JSON.stringify({ actualizado: ahora, eurusd, series }));
+await writeFile("data/senales.json", JSON.stringify({ actualizado: ahora, cambios, fallos, avisosCalidad }, null, 1));
+console.log(`Series: ${Object.keys(series).length} · cambios: ${cambios.length} · fallos: ${fallos.length}`);
+fallos.forEach((f) => console.log("FALLO", f));
+avisosCalidad.forEach((f) => console.log("REVISAR", f));

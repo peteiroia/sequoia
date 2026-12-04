@@ -1,12 +1,15 @@
 {
- "actualizado": "2026-12-04T20:19:48.078Z",
+ "actualizado": "2026-12-04T20:25:31.603Z",
  "cambios": [],
  "fallos": [
   "URANIO: Yahoo UX=F: pocos datos",
   "AES: Yahoo AES: pocos datos",
   "TECH: Yahoo TECH: pocos datos",
   "EA: Yahoo EA: pocos datos",
-  "WBD: Yahoo WBD: pocos datos"
+  "WBD: Yahoo WBD: pocos datos",
+  "Noticias Cinco Días: HTTP 370",
+  "Noticias elEconomista: HTTP 403",
+  "Noticias Yahoo Finance: HTTP 404"
  ],
  "avisosCalidad": []
 }

@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-04T19:01:40.151Z",
+ "actualizado": "2026-12-04T19:30:21.625Z",
  "cambios": [
   {
    "t": "IDR",
@@ -24,6 +24,66 @@
    "fecha": "2026-12-04",
    "buy": 39.412,
    "sell": 65.687
+  },
+  {
+   "t": "ABBV",
+   "n": "AbbVie",
+   "mk": "US",
+   "cur": "USD",
+   "w": 40,
+   "zona": "venta",
+   "p": 287.94,
+   "fecha": "2026-12-04",
+   "buy": 171.809,
+   "sell": 286.348
+  },
+  {
+   "t": "ACN",
+   "n": "Accenture",
+   "mk": "US",
+   "cur": "USD",
+   "w": 100,
+   "zona": "venta",
+   "p": 258.09,
+   "fecha": "2026-12-04",
+   "buy": 168.544,
+   "sell": 252.816
+  },
+  {
+   "t": "DE",
+   "n": "Deere",
+   "mk": "US",
+   "cur": "USD",
+   "w": 30,
+   "zona": "venta",
+   "p": 668.115,
+   "fecha": "2026-12-04",
+   "buy": 400.717,
+   "sell": 667.861
+  },
+  {
+   "t": "JNJ",
+   "n": "Johnson & Johnson",
+   "mk": "US",
+   "cur": "USD",
+   "w": 30,
+   "zona": "venta",
+   "p": 267.22,
+   "fecha": "2026-12-04",
+   "buy": 159.152,
+   "sell": 265.253
+  },
+  {
+   "t": "PEP",
+   "n": "PepsiCo",
+   "mk": "US",
+   "cur": "USD",
+   "w": 40,
+   "zona": "compra",
+   "p": 137.86,
+   "fecha": "2026-12-04",
+   "buy": 138.065,
+   "sell": 207.098
   }
  ],
  "fallos": [],

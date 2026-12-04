@@ -368,11 +368,15 @@ function ref(e, peso = S.w) {
 }
 const zona = (p, e) => { if (p == null) return "justo"; const r = ref(e); if (r.na) return "justo"; return p < r.buy ? "compra" : p > r.sell ? "venta" : "justo"; };
 const diff = (e) => { const p = precio(e), r = ref(e); return p == null || r.na ? null : (p / r.v - 1) * 100; };
-const mercado = () => S.val.empresas.filter((e) => e.mk === MKT[S.tab]);
+const enIndice = (e) => S.tab !== "us" || S.ix === "todas" || !S.ind[S.ix] || S.ind[S.ix].has(e.t);
+const mercado = () => S.val.empresas.filter((e) => e.mk === MKT[S.tab] && enIndice(e));
+const IXN = { todas: "Todas", SP: "S&P 500", NDX: "Nasdaq 100" };
 
 async function cargar() {
   const j = (f) => fetch(f, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [v, au, rs] = await Promise.all([j("data/valoraciones.json"), j("data/auto.json"), j("data/resumen.json")]);
+  const [v, au, rs, ix] = await Promise.all([j("data/valoraciones.json"), j("data/auto.json"), j("data/resumen.json"), j("data/indices.json")]);
+  S.ind = { SP: new Set((ix && ix.SP) || []), NDX: new Set((ix && ix.NDX) || []) };
+  S.ix = store.get("sq-ix", "todas"); if (!IXN[S.ix]) S.ix = "todas";
   S.ser = {}; S.res = {};
   if (rs) { S.pre = { actualizado: rs.actualizado, eurusd: rs.eurusd, fx: rs.fx }; S.res = rs.datos || {}; }
   else { const p = await j("data/precios.json"); S.pre = p; if (p) for (const [t, s] of Object.entries(p.series || {})) S.ser[t] = s; } // formato antiguo
@@ -418,6 +422,7 @@ function renderMercado() {
       <button class="pill fair" data-z="justo"><span class="n num">${n.justo}</span><span class="l">Valor justo ›</span></button>
       <button class="pill sell" data-z="venta"><span class="n num">${n.venta}</span><span class="l">Venta ›</span></button>
     </div>
+    ${S.tab === "us" ? `<div class="ranges" style="margin-bottom:14px">${Object.entries(IXN).map(([k, n]) => `<button data-ix="${k}" class="${k === S.ix ? "on" : ""}">${n}</button>`).join("")}</div>` : ""}
     ${mezclaHTML()}
     <div class="card">
       <div class="hero-top">
@@ -452,12 +457,14 @@ function renderMercado() {
       </div>
       <p class="note">${esc(e.base)}. Riesgo: ${esc(e.risk)}.<span class="conf">Fiabilidad ${esc(e.conf)}</span></p>
     </div>
-    <div class="h2">${{ es: "IBEX 35", us: "S&P 100 y grandes de EE. UU.", mp: "Materias primas" }[S.tab]} de más barata a más cara</div>
+    <div class="h2">${{ es: "IBEX 35", us: S.ix === "todas" ? "EE. UU. (S&P 500, Nasdaq 100, Anthropic y SpaceX)" : IXN[S.ix], mp: "Materias primas" }[S.tab]} de más barata a más cara</div>
     <div class="rank">${rankHTML(lista)}</div>
     <p class="note" style="text-align:center;margin:18px 0">Estimaciones propias con un modelo simplificado. No son recomendaciones de inversión.</p>`;
   document.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { S.range = b.dataset.r; S.pan = 0; renderMercado(); });
   document.querySelectorAll(".ritem").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
   document.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => verZona(b.dataset.z));
+  document.querySelectorAll("[data-ix]").forEach((b) => b.onclick = () => { S.ix = b.dataset.ix; store.set("sq-ix", S.ix);
+    const l = mercado(); if (!l.some((x) => x.t === S.sel.us) && l.length) S.sel.us = l[0].t; renderMercado(); });
   bindMezcla();
   dibujar(e);
   renderDrawer();
@@ -711,7 +718,7 @@ function dibujar(e) {
 // ---------- cajón lateral ----------
 function renderDrawer() {
   if (!enMercado()) return;
-  $("#d-title").textContent = NOMMK[S.tab];
+  $("#d-title").textContent = S.tab === "us" && S.ix !== "todas" ? IXN[S.ix] : NOMMK[S.tab];
   const q = $("#d-search").value.trim().toLowerCase();
   let l = mercado().filter((e) => !q || e.n.toLowerCase().includes(q) || e.t.toLowerCase().includes(q));
   l.sort(S.sort === "name" ? (a, b) => a.n.localeCompare(b.n) : (a, b) => (diff(a) ?? 1e9) - (diff(b) ?? 1e9));

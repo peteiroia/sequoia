@@ -115,7 +115,7 @@ button{cursor:pointer}
 .tabbar .in{max-width:560px;margin:0 auto;display:flex;gap:6px;background:rgba(22,27,36,.9);border:1px solid var(--line);border-radius:24px;padding:6px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
 .tabbar button{flex:1;padding:9px 0 7px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mut)}
 .tabbar button span{font-size:20px;line-height:1}
-.tabbar button{white-space:nowrap;letter-spacing:-.04em;font-size:9.5px;min-width:0}
+.tabbar button{white-space:nowrap;letter-spacing:-.02em;font-size:11px;min-width:0}
 .tabbar .in{gap:2px!important;padding:5px!important}
 .star{font-size:24px;line-height:1;color:var(--mut);vertical-align:2px;padding:0 4px}
 .seg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
@@ -130,6 +130,19 @@ button{cursor:pointer}
 .clima.moderada{border-color:rgba(255,213,79,.35)}
 .clima.alta{border-color:rgba(255,160,60,.5);background:linear-gradient(135deg,rgba(255,160,60,.16),rgba(255,160,60,.04)),var(--card)}
 .clima.extrema{border-color:rgba(255,90,110,.6);background:linear-gradient(135deg,rgba(255,90,110,.2),rgba(255,90,110,.05)),var(--card)}
+.volver{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.volver button{padding:7px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--gold);font-weight:700;font-size:14px}
+.volver b{font-size:18px}
+.news a{display:block;padding:11px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.news a:last-child{border-bottom:0;padding-bottom:2px}
+.news a b{display:block;font-size:14.5px;line-height:1.35;font-weight:650}
+.news a span{font-size:11.5px;color:var(--mut)}
+.mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mk{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:16px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-align:left}
+.mk .ic{font-size:30px;line-height:1;margin-bottom:6px}
+.mk b{font-size:17px}.mk small{font-size:12px;color:var(--mut)}
+.mk:active{border-color:var(--gold)}
+#i-res .ditem{margin-top:6px}
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -261,11 +274,9 @@ button{cursor:pointer}
 <button class="fab" id="fab" hidden aria-label="Añadir compra">+</button>
 
 <nav class="tabbar"><div class="in">
-  <button data-tab="es" class="on"><span>🇪🇸</span>IBEX 35</button>
-  <button data-tab="us"><span>🇺🇸</span>EE. UU.</button>
-  <button data-tab="mp"><span>🪙</span>Materias</button>
-  <button data-tab="reco"><span><img src="icons/logo.png" alt="" class="tab-logo"></span>Oportunidad</button>
+  <button data-tab="inicio" class="on"><span>🏠</span>Inicio</button>
   <button data-tab="fav"><span>⭐</span>Favoritos</button>
+  <button data-tab="reco"><span><img src="icons/logo.png" alt="" class="tab-logo"></span>Oportunidades</button>
   <button data-tab="cartera"><span>💼</span>Mi cartera</button>
 </div></nav>
 
@@ -284,7 +295,7 @@ button{cursor:pointer}
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
 const S = {
-  tab: "es", sel: { es: "ITX", us: "NVDA", mp: "ORO" }, mon: "EUR", an: {}, range: "1A", sort: "diff", priv: false,
+  tab: "inicio", sel: { es: "ITX", us: "NVDA", mp: "ORO" }, mon: "EUR", an: {}, range: "1A", sort: "diff", priv: true,
   val: null, pre: null, cart: [], pan: 0, w: 0,
 };
 const ESC = [
@@ -402,6 +413,7 @@ async function cargar() {
   if (rs) { S.pre = { actualizado: rs.actualizado, eurusd: rs.eurusd, fx: rs.fx }; S.res = rs.datos || {}; S.mkt = rs.mercado || {}; }
   else { const p = await j("data/precios.json"); S.pre = p; if (p) for (const [t, s] of Object.entries(p.series || {})) S.ser[t] = s; } // formato antiguo
   S.aviso = await j("data/aviso.json");
+  S.news = await j("data/noticias.json");
   const ya = new Set(v.empresas.map((e) => e.t));
   v.empresas = v.empresas.concat(((au && au.empresas) || []).filter((e) => !ya.has(e.t)));
   S.val = v; S.idx = Object.fromEntries(v.empresas.map((e) => [e.t, e]));
@@ -409,18 +421,18 @@ async function cargar() {
   S.w = store.get("sq-w", 0); if (!ESC.some((x) => x.w === S.w)) S.w = 0;
   S.fav = store.get("sq-fav", []);
   S.favD = store.get("sq-favD", {}); S.segR = store.get("sq-segR", "fav");
-  S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", fav: "EUR", cartera: "EUR" }, store.get("sq-monT", {}));
+  S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", fav: "EUR", inicio: "EUR", cartera: "EUR" }, store.get("sq-monT", {}));
   try { const a = await fetch("data/analistas.json", { cache: "no-cache" }); if (a.ok) { const aj = await a.json(); S.an = aj.datos || {}; S.anH = aj.hist || {}; } } catch {}
   try { const h = await fetch("data/historial.json", { cache: "no-cache" }); if (h.ok) S.hist = (await h.json()).datos || {}; } catch {}
   const h = location.hash.slice(1).split("/");
-  if (["es", "us", "mp", "cartera", "reco", "fav"].includes(h[0])) S.tab = h[0];
+  if (["inicio", "es", "us", "mp", "cartera", "reco", "fav"].includes(h[0])) S.tab = h[0];
   if (h[1] && emp(h[1])) S.sel[TABMK[emp(h[1]).mk]] = h[1];
   render();
 }
 
 // ---------- vistas ----------
 function render() {
-  document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
+  document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === (enMercado() ? "inicio" : S.tab)));
   $("#fab").hidden = S.tab !== "cartera";
   $("#b-menu").style.visibility = "visible";
   S.mon = MON[S.monT[S.tab]] ? S.monT[S.tab] : "EUR";
@@ -431,6 +443,7 @@ function render() {
   if (S.tab === "cartera") return renderCartera();
   if (S.tab === "reco") return renderReco();
   if (S.tab === "fav") return renderFav();
+  if (S.tab === "inicio") return renderInicio();
   renderMercado();
 }
 
@@ -442,6 +455,7 @@ function renderMercado() {
   lista.forEach((x) => n[zona(precio(x), x)]++);
   const f = fechaP(e);
   $("#view").innerHTML = `
+    <div class="volver"><button data-ir="inicio">‹ Inicio</button><b>${S.tab === "us" ? (S.ix === "todas" ? "🇺🇸 EE. UU." : S.ix === "NDX" ? "💻 Nasdaq 100" : "🇺🇸 S&P 500") : NOMMK[S.tab]}</b></div>
     ${climaHTML()}
     <div class="pills">
       <button class="pill buy" data-z="compra"><span class="n num">${n.compra}</span><span class="l">Compra ›</span></button>
@@ -734,6 +748,43 @@ function renderFav() {
   document.querySelectorAll("[data-segr]").forEach((b) => b.onclick = () => { S.segR = b.dataset.segr; store.set("sq-segR", S.segR); renderFav(); });
   document.querySelectorAll("[data-seg]").forEach((cv) => { const e = emp(cv.dataset.seg); dibujarSeg(cv, e);
     if (!S.ser[e.t]) cargarSerie(e.t).then(() => { if (S.tab === "fav") dibujarSeg(cv, e); }); });
+}
+
+// ---------- inicio: noticias, buscador y mercados ----------
+function irA(tab, ix) {
+  if (ix) { S.ix = ix; store.set("sq-ix", ix); const l = S.val.empresas.filter((e) => e.mk === "US" && (ix === "todas" || S.ind[ix]?.has(e.t))); if (l.length && !l.some((x) => x.t === S.sel.us)) S.sel.us = l[0].t; }
+  S.tab = tab; S.pan = 0; history.replaceState(null, "", "#" + tab + (enMercado() ? "/" + S.sel[tab] : "")); window.scrollTo(0, 0); render();
+}
+function haceCuanto(iso) { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); if (!isFinite(m)) return "";
+  return m < 60 ? `hace ${Math.max(1, m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; }
+function renderInicio() {
+  const N = (S.news && S.news.items) || [];
+  const cuenta = (f) => { const l = S.val.empresas.filter(f); return { t: l.length, c: l.filter((e) => zona(precio(e), e) === "compra").length }; };
+  const M = [
+    ["es", null, "🇪🇸", "IBEX 35", cuenta((e) => e.mk === "ES")],
+    ["mp", null, "🪙", "Materias primas", cuenta((e) => e.mk === "MP")],
+    ["us", "NDX", "💻", "Nasdaq 100", cuenta((e) => e.mk === "US" && S.ind.NDX.has(e.t))],
+    ["us", "SP", "🇺🇸", "S&P 500", cuenta((e) => e.mk === "US" && S.ind.SP.has(e.t))],
+  ];
+  $("#view").innerHTML = `
+    ${climaHTML()}
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>📰 Noticias más relevantes</b><span class="hero-sec">${S.news?.actualizado ? haceCuanto(S.news.actualizado) : ""}</span></div>
+      <div class="news">${N.length ? N.slice(0, 5).map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener"><b>${esc(n.t)}</b><span>${esc(n.f)}${n.d ? " · " + haceCuanto(n.d) : ""}</span></a>`).join("")
+        : `<p class="note" style="margin:10px 0 0">Las noticias se cargan con la próxima actualización de la tarde.</p>`}</div></div>
+    <div class="card" style="padding:12px">
+      <input class="search" id="i-search" placeholder="🔍 Buscar empresa o materia prima" autocomplete="off" style="margin:0">
+      <div id="i-res"></div>
+    </div>
+    <div class="mk-grid">${M.map(([tab, ix, ic, n, c]) => `<button class="mk" data-mk="${tab}" data-mkix="${ix || ""}"><span class="ic">${ic}</span><b>${n}</b><small>${c.t} valores · <span style="color:var(--buy)">${c.c} en compra</span></small></button>`).join("")}</div>
+    <p class="note" style="text-align:center;margin:14px 0">«En compra» según el escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}. Estimaciones propias: no son recomendaciones de inversión.</p>`;
+  document.querySelectorAll("[data-mk]").forEach((b) => b.onclick = () => irA(b.dataset.mk, b.dataset.mkix || (b.dataset.mk === "us" ? "todas" : null)));
+  const inp = $("#i-search");
+  inp.oninput = () => { const q = norm(inp.value.trim());
+    const l = q ? S.val.empresas.filter((e) => norm(e.n).includes(q) || norm(e.t).includes(q)).slice(0, 12) : [];
+    $("#i-res").innerHTML = l.map((e) => { const d = diff(e), z = zona(precio(e), e);
+      return `<button class="ditem" data-t="${e.t}"><span class="dot" style="background:${COL[z]}"></span><span class="nm">${esc(e.n)}<small style="display:block;color:var(--mut);font-size:11px">${NOMMK[TABMK[e.mk]]} · ${esc(e.t)}</small></span><span class="pc" style="color:${COL[z]}">${d == null ? "" : pct(d, 0)}</span></button>`; }).join("")
+      + (q && !l.length ? `<p class="note" style="margin:10px 4px 0">Sin resultados.</p>` : "");
+    $("#i-res").querySelectorAll(".ditem").forEach((b) => b.onclick = () => elegir(b.dataset.t, true)); };
 }
 
 // ---------- clima de mercado: incertidumbre y sucesos importantes ----------
@@ -1135,11 +1186,12 @@ document.addEventListener("click", (ev) => { const el = ev.target.closest && ev.
     <div class="fuente">${(largo || []).map((x) => `<p>${x}</p>`).join("")}</div><button class="btn full" id="b-ok" style="margin-top:16px">Entendido</button>`;
   $("#b-ok").onclick = cerrarSheet; abrirSheet(); });
 document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest("#b-lock")) bloquear();
+  const ir = ev.target.closest && ev.target.closest("[data-ir]"); if (ir) return irA(ir.dataset.ir);
   const cl = ev.target.closest && ev.target.closest("[data-clima]"); if (cl) return verClima(cl.dataset.clima);
   const f = ev.target.closest && ev.target.closest("[data-fav]"); if (f) { ev.stopPropagation(); cambiarFav(f.dataset.fav); } });
 $("#b-mon").onclick = () => {
   const u = (k) => { const e = S.val.empresas.find((x) => x.t === "SAN") || S.val.empresas[0]; return k; };
-  $("#sheet-body").innerHTML = `<h3>Ver precios en</h3><p class="hero-sec" style="margin:-10px 0 8px">Solo para ${{ es: "🇪🇸 IBEX 35", us: "🇺🇸 EE. UU.", mp: "🪙 Materias primas", reco: "Oportunidad", fav: "Favoritos", cartera: "Mi cartera" }[S.tab]}: cada pestaña recuerda la suya.</p>
+  $("#sheet-body").innerHTML = `<h3>Ver precios en</h3><p class="hero-sec" style="margin:-10px 0 8px">Solo para ${{ es: "🇪🇸 IBEX 35", us: "🇺🇸 EE. UU.", mp: "🪙 Materias primas", reco: "Oportunidades", fav: "Favoritos", inicio: "Inicio", cartera: "Mi cartera" }[S.tab]}: cada pestaña recuerda la suya.</p>
     <p class="hero-sec" style="margin:-6px 0 14px">Todas las cotizaciones, valores y gráficos se pasan a la moneda elegida, cada día a su cambio.</p>
     <div class="mon-opts">${Object.entries(MON).map(([k, m]) => `<button data-mon="${k}" class="${k === S.mon ? "on" : ""}"><b>${m.s} ${m.n}</b><small>${{ EUR: "Euro", USD: "Dólar estadounidense" }[k]}</small></button>`).join("")}</div>
 `;

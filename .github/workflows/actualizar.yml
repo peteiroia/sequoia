@@ -7,6 +7,7 @@ on:
   schedule:
     - cron: "50 16 * * 1-5"
     - cron: "40 21 * * 1-5"
+    - cron: "15 7 * * 1-5"
   push:
     branches: [main]
     paths: ["data/valoraciones.json", "data/sp500.json", "scripts/actualizar.mjs"]

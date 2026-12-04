@@ -153,6 +153,16 @@ button{cursor:pointer}
 .vd.big{font-size:20px;font-weight:800}
 .hero-vd{margin-top:4px}
 .mk-vd{display:flex;align-items:baseline;gap:6px;margin:2px 0;white-space:nowrap}.mk-vd small{font-size:11px;color:var(--mut)}
+/* Barra de pestañas: iconos de línea dorada, nombres en gris tenue alineados */
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px 0 4px;background:none!important;border-radius:14px}
+.tabbar .ti{display:flex;align-items:center;justify-content:center;width:30px;height:30px;color:#c9a24f;opacity:.78;transition:all .2s}
+.tabbar .ti svg{width:28px;height:28px}
+.tabbar em{font-style:normal;font-size:10.5px;font-weight:500;letter-spacing:.01em;line-height:12px;height:12px;color:rgba(200,206,216,.5)}
+.tabbar button.on .ti{color:#f3d58a;opacity:1;filter:drop-shadow(0 0 6px rgba(227,191,99,.55))}
+.tabbar button.on .ti svg{stroke-width:1.8}
+.tabbar button.on em{color:rgba(243,213,138,.9)}
+.aviso-legal{margin:16px 2px 8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--mut);text-align:center}
+.aviso-legal b{color:var(--text)}
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -252,8 +262,9 @@ button{cursor:pointer}
 @media (orientation:landscape) and (max-height:600px){
   .wrap{max-width:none;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
   .tabbar .in{max-width:none;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
-  .tabbar button{flex-direction:row;justify-content:center;gap:6px;padding:7px 0;font-size:12px}
-  .tabbar button span{font-size:17px}
+  .tabbar button{flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:8px!important;padding:6px 0!important}
+  .tabbar .ti,.tabbar .ti svg{width:24px;height:24px}
+  .tabbar em{font-size:12px;height:auto;line-height:1}
   .chart{height:calc(100vh - 150px);min-height:220px}
   .pills .pill{padding:8px}
 }
@@ -283,10 +294,10 @@ button{cursor:pointer}
 <button class="fab" id="fab" hidden aria-label="Añadir compra">+</button>
 
 <nav class="tabbar"><div class="in">
-  <button data-tab="inicio" class="on"><span>🏠</span>Inicio</button>
-  <button data-tab="fav"><span>⭐</span>Favoritos</button>
-  <button data-tab="reco"><span><img src="icons/logo.png" alt="" class="tab-logo"></span>Oportunidades</button>
-  <button data-tab="cartera"><span>💼</span>Mi cartera</button>
+  <button data-tab="inicio" class="on"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4.2l8.5 6.8"/><path d="M5.8 9.4V19.8h12.4V9.4"/><path d="M10 19.8v-5.3h4v5.3"/></svg></i><em>Inicio</em></button>
+  <button data-tab="fav"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.55 5.3 5.8.8-4.2 4.05 1 5.75L12 16.8l-5.15 2.7 1-5.75-4.2-4.05 5.8-.8z"/></svg></i><em>Favoritos</em></button>
+  <button data-tab="reco"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 8 8.6h2.3L6.8 13.2h3L6.3 17.8h11.4l-3.5-4.6h3l-3.5-4.6H16z"/><path d="M12 17.8v3.2"/></svg></i><em>Oportunidades</em></button>
+  <button data-tab="cartera"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.6" rx="2.4"/><path d="M8.8 7.4V5.6c0-.9.7-1.6 1.6-1.6h3.2c.9 0 1.6.7 1.6 1.6v1.8"/><path d="M3.2 12.6h17.6"/></svg></i><em>Mi cartera</em></button>
 </div></nav>
 
 <div class="scrim" id="scrim"></div>
@@ -669,13 +680,13 @@ function renderReco() {
     </div>
     <div class="card reco-hero">
       <div class="big num">${enCompra.length}</div>
-      <div style="font-weight:700;margin-top:6px">${enCompra.length === 1 ? "empresa en zona de compra" : "empresas en zona de compra"}</div>
+      <div style="font-weight:700;margin-top:6px">${enCompra.length === 1 ? "oportunidad" : "oportunidades"}</div>
       <div class="hero-sec" style="margin-top:4px">${sel.length === 1 ? "Escenario " + nombres[0] : (modo === "todos" ? "En todos estos escenarios: " : "En al menos uno de: ") + nombres.join(", ")}</div>
     </div>
     ${grupo("ES", "🇪🇸 IBEX 35")}
     ${grupo("US", "🇺🇸 EE. UU.")}
     ${grupo("MP", "🪙 Materias primas")}
-    <p class="note" style="text-align:center;margin:18px 0">Las etiquetas ✓ muestran en qué escenarios está en compra cada una (recuadradas, las que has elegido). Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
+    <p class="note" style="text-align:center;margin:18px 0">Las etiquetas ✓ muestran en qué escenarios es una oportunidad cada una (recuadradas, las que has elegido). Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
   S.w = antes;
   document.querySelectorAll(".reco-item").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
   document.querySelectorAll("[data-rw]").forEach((b) => b.onclick = () => { const w = +b.dataset.rw;
@@ -738,7 +749,7 @@ function segHTML(e) {
   const nVal = ESC.filter((x) => { const r = ref(e, x.w); return !r.na && !(x.w > 0 && !tec(e).vt); }).length;
   return `<div class="card seg">
     <div class="seg-top" data-t="${e.t}"><div><b>${esc(e.n)}</b> <span class="star on" data-fav="${e.t}">★</span><div class="hero-sec">${NOMMK[TABMK[e.mk]]} · favorito desde ${dias}</div></div>
-      <div style="text-align:right"><div class="num" style="font-size:20px;font-weight:800">${money(p, e.cur)}</div><div class="hero-sec">en compra en <b style="color:${nCompra ? "var(--buy)" : "var(--mut)"}">${nCompra} de ${nVal}</b></div></div></div>
+      <div style="text-align:right"><div class="num" style="font-size:20px;font-weight:800">${money(p, e.cur)}</div><div class="hero-sec">oportunidad en <b style="color:${nCompra ? "var(--buy)" : "var(--mut)"}">${nCompra} de ${nVal}</b></div></div></div>
     <canvas class="seg-cv" data-seg="${e.t}"></canvas>
     <div class="seg-leg"><span class="seg-l"><i style="background:${SEGC.p[1]};height:3px"></i>Precio real</span>${filas}</div>
   </div>`;
@@ -810,8 +821,8 @@ function renderInicio() {
       <div id="i-res"></div>
     </div>
     <div class="mk-grid">${M.map(([tab, ix, ic, n, c]) => `<button class="mk" data-mk="${tab}" data-mkix="${ix || ""}"><span class="ic">${ic}</span><b>${n}</b><div class="mk-vd">${vdHTML(ix ? IDX[ix] ?? c.media : tab === "es" ? IDX.es ?? c.media : c.media, "vd big")}<small>${ix || tab === "es" ? (IDX[ix || "es"] != null ? "hoy" : "media") : "media"}</small></div>
-      <small><span class="up">▲ ${c.sube}</span> · <span class="dn">▼ ${c.baja}</span> · <span style="color:var(--buy)">${c.c} en compra</span></small></button>`).join("")}</div>
-    <p class="note" style="text-align:center;margin:14px 0">«En compra» según el escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}. Estimaciones propias: no son recomendaciones de inversión.</p>`;
+      <small><span class="up">▲ ${c.sube}</span> · <span class="dn">▼ ${c.baja}</span> · <span style="color:var(--buy)">${c.c} en oportunidad</span></small></button>`).join("")}</div>
+    <div class="aviso-legal"><b>Esto no es una recomendación de compra o de inversión</b>, sino un análisis para estudiar las oportunidades de inversión. «Oportunidad» = cotiza por debajo de su nivel de compra en el escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}.</div>`;
   document.querySelectorAll("[data-mk]").forEach((b) => b.onclick = () => irA(b.dataset.mk, b.dataset.mkix || (b.dataset.mk === "us" ? "todas" : null)));
   const inp = $("#i-search");
   inp.oninput = () => { const q = norm(inp.value.trim());

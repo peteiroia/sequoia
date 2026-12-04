@@ -1095,20 +1095,44 @@ $("#b-eye").onclick = () => { S.priv = !S.priv; render(); };
 $("#b-info").onclick = info;
 // Explicaciones breves al tocar cada dato
 const AYUDA = {
-  ref: ["Valor de referencia", "El valor que el escenario elegido considera justo para la acción. Es la línea blanca del gráfico."],
-  margen: ["Margen de seguridad", "Cuánto se separan las franjas del valor de referencia: 20% en negocios estables, 25% en bancos e infraestructuras, 30–35% en cíclicas o muy endeudadas. Más incertidumbre, más margen."],
-  compra: ["Compra por debajo de", "Valor de referencia menos el margen. Si la cotización baja de aquí, entra en la zona verde (compra teórica)."],
-  venta: ["Venta por encima de", "Valor de referencia más el margen. Si la cotización sube de aquí, entra en la zona roja (venta teórica)."],
-  fund: ["Valor fundamental", "Lo que vale el negocio según el dinero que puede repartir al accionista en el futuro, traído a hoy. Se recalcula con cada resultado nuevo."],
-  tec: ["Valor técnico", "Media de las medias de 50 y 200 sesiones: el nivel al que suele volver el precio. Solo mira la cotización, no el negocio."],
-  tend: ["Tendencia", "▲ Alcista: precio y media de 50 por encima de la de 200. ▼ Bajista: ambos por debajo. ◆ Lateral: señales mixtas."],
-  rsi: ["RSI (14)", "Fuerza de las subidas frente a las bajadas en 14 sesiones, de 0 a 100. Más de 70: sobrecompra (subió muy deprisa). Menos de 30: sobreventa (cayó muy deprisa). Entre 30 y 70: neutral."],
-  precio: ["Cotización", "Último cierre diario del mercado, descargado de Yahoo Finance tras el cierre (Madrid 17:35, Nueva York 22:00 hora española). El % compara el precio con el valor de referencia del escenario elegido."],
-  prev: ["Previsión de valor", "Tres valores para el escenario elegido. Pesimista: menos crecimiento y más riesgo. Medio: el valor de referencia. Optimista: más crecimiento y menos riesgo. En la parte técnica, ± una desviación típica a 6 meses; en Analistas, su objetivo más bajo, medio y más alto."],
+  ref: ["Valor de referencia", "El precio que el escenario elegido considera justo.",
+    ["Es la línea blanca discontinua del gráfico y el centro de la franja naranja. Cambia según el escenario: en Fundamental es lo que vale el negocio; en Técnico, el nivel al que suele volver la cotización; en Largo, Medio y Corto plazo, una mezcla de los dos; y en Analistas, su precio objetivo medio.",
+     "Compararlo con el precio te dice si la acción cotiza cara (por encima) o barata (por debajo). El % de la ficha es justo esa diferencia."]],
+  margen: ["Margen de seguridad", "Cuánto se separan las franjas verde y roja del valor de referencia.",
+    ["Ninguna valoración es exacta, así que no se marca compra o venta al primer euro de diferencia: se deja un colchón. Con un margen del 20%, la zona de compra empieza un 20% por debajo del valor y la de venta un 20% por encima.",
+     "Se usa un 20% en negocios estables (consumo, eléctricas, tecnológicas maduras), un 25% en bancos, infraestructuras y empresas con más incertidumbre, y un 30–35% en cíclicas, endeudadas o de mucho crecimiento, donde el valor puede equivocarse más."]],
+  compra: ["Compra por debajo de", "Precio por debajo del cual la acción entra en la zona verde.",
+    ["Es el valor de referencia menos el margen de seguridad. Por debajo de este precio, el modelo considera que la acción cotiza con un descuento suficiente para cubrir los errores de la valoración.",
+     "Que esté en zona de compra no significa que no pueda seguir bajando: a veces el mercado anticipa problemas que el modelo aún no recoge. Por eso conviene mirar varios escenarios, la tendencia y el clima de mercado."]],
+  venta: ["Venta por encima de", "Precio por encima del cual la acción entra en la zona roja.",
+    ["Es el valor de referencia más el margen de seguridad. Por encima, el modelo considera que el precio ya descuenta más de lo que justifica el negocio.",
+     "En empresas de mucho crecimiento la cotización puede pasar mucho tiempo en zona roja si los beneficios siguen sorprendiendo al alza: la valoración se irá revisando con cada resultado."]],
+  fund: ["Valor fundamental", "Lo que vale el negocio por el dinero que puede generar para el accionista.",
+    ["Se estima cuánto podrá repartir la empresa en el futuro: el beneficio, menos lo que necesita reinvertir para crecer. Se proyectan 5 años al ritmo de crecimiento esperado, otros 5 en los que ese ritmo baja hasta el de la economía, y un valor final. Todo se trae a hoy con un tipo de descuento (el coste de capital) que es mayor cuanto más riesgo tiene la empresa.",
+     "Hacia atrás, el gráfico recalcula este valor con el beneficio que se conocía en cada trimestre; hacia delante, se actualiza cada semana. En la ficha de cada escenario (ⓘ) tienes el beneficio de partida, los supuestos y las fuentes."]],
+  tec: ["Valor técnico", "El nivel al que suele volver la cotización, según su propia historia.",
+    ["Es la media de dos medias móviles: la de 50 sesiones (unos 2–3 meses, el pulso reciente) y la de 200 sesiones (unos 10 meses, la tendencia de fondo). No mira el negocio, solo el precio.",
+     "Sirve para ver si la acción se ha alejado mucho de su comportamiento habitual: muy por encima suele indicar euforia y muy por debajo, castigo. Es útil a corto plazo, pero no dice si la empresa vale más o menos."]],
+  tend: ["Tendencia", "Hacia dónde se mueve la cotización de fondo.",
+    ["▲ Alcista: el precio y la media de 50 sesiones están por encima de la media de 200. La acción lleva meses subiendo.",
+     "▼ Bajista: los dos están por debajo de la media de 200. Lleva meses bajando; comprar en zona verde con tendencia bajista es ir contra corriente.",
+     "◆ Lateral: señales mezcladas, sin dirección clara."]],
+  rsi: ["RSI (14)", "Mide si las últimas subidas o bajadas han sido demasiado rápidas.",
+    ["Compara la fuerza de los días de subida con la de los días de bajada en las últimas 14 sesiones y lo resume en un número de 0 a 100.",
+     "Más de 70: sobrecompra. Ha subido muy deprisa y es frecuente una pausa o una corrección. Menos de 30: sobreventa. Ha caído muy deprisa y es frecuente un rebote. Entre 30 y 70: zona neutral.",
+     "Ojo: en tendencias fuertes puede quedarse semanas por encima de 70 o por debajo de 30. Es un dato de apoyo; no cambia las zonas de compra y venta."]],
+  precio: ["Cotización", "Último precio de cierre del mercado.",
+    ["Se descarga de Yahoo Finance cada día laborable después del cierre: la Bolsa de Madrid cierra a las 17:35 y Wall Street a las 22:00 (hora de España). Durante la sesión no se actualiza.",
+     "El % de al lado compara ese precio con el valor de referencia del escenario elegido: en negativo, por debajo de su valor; en positivo, por encima."]],
+  prev: ["Previsión de valor", "Tres valores posibles para el escenario elegido: pesimista, medio y optimista.",
+    ["En la parte fundamental, el pesimista supone menos beneficio, menos crecimiento y más riesgo; el optimista, lo contrario. El medio es el valor de referencia.",
+     "En la parte técnica se toma el valor técnico ± una desviación típica de la cotización a 6 meses: el rango en el que suele moverse el precio unas dos de cada tres veces.",
+     "En Analistas son su precio objetivo más bajo, el medio y el más alto. El % de cada casilla es cuánto tendría que subir o bajar el precio para llegar a ese valor."]],
 };
 document.addEventListener("click", (ev) => { const el = ev.target.closest && ev.target.closest("[data-i]"); if (!el || !AYUDA[el.dataset.i]) return;
-  const [t, d] = AYUDA[el.dataset.i];
-  $("#sheet-body").innerHTML = `<h3>${t}</h3><p style="line-height:1.55;color:var(--text)">${d}</p><button class="btn full" id="b-ok" style="margin-top:16px">Entendido</button>`;
+  const [t, d, largo] = AYUDA[el.dataset.i];
+  $("#sheet-body").innerHTML = `<h3>${t}</h3><p style="line-height:1.5;color:var(--gold);font-weight:700;margin-bottom:10px">${d}</p>
+    <div class="fuente">${(largo || []).map((x) => `<p>${x}</p>`).join("")}</div><button class="btn full" id="b-ok" style="margin-top:16px">Entendido</button>`;
   $("#b-ok").onclick = cerrarSheet; abrirSheet(); });
 document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest("#b-lock")) bloquear();
   const cl = ev.target.closest && ev.target.closest("[data-clima]"); if (cl) return verClima(cl.dataset.clima);

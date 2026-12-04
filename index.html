@@ -501,12 +501,14 @@ function renderMercado() {
       </div>
       <p class="note">${esc(e.base)}. Riesgo: ${esc(e.risk)}.<span class="conf">Fiabilidad ${esc(e.conf)}</span></p>
     </div>
+    <div class="card" id="nw-card"><button class="btn full" id="b-news" data-t="${e.t}">📰 Últimas noticias de ${esc(e.n)}</button><div id="nw-list"></div></div>
     <div class="h2">${{ es: "IBEX 35", us: S.ix === "todas" ? "EE. UU. (S&P 500, Nasdaq 100, Anthropic y SpaceX)" : IXN[S.ix], mp: "Materias primas" }[S.tab]} de más barata a más cara</div>
     <div class="rank">${rankHTML(lista)}</div>
     <p class="note" style="text-align:center;margin:18px 0">Estimaciones propias con un modelo simplificado. No son recomendaciones de inversión.</p>`;
   document.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { S.range = b.dataset.r; S.pan = 0; renderMercado(); });
   document.querySelectorAll(".ritem").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
   document.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => verZona(b.dataset.z));
+  $("#b-news").onclick = () => noticiasValor(e);
   document.querySelectorAll("[data-ix]").forEach((b) => b.onclick = () => { S.ix = b.dataset.ix; store.set("sq-ix", S.ix);
     const l = mercado(); if (!l.some((x) => x.t === S.sel.us) && l.length) S.sel.us = l[0].t; renderMercado(); });
   bindMezcla();
@@ -761,6 +763,22 @@ function irA(tab, ix) {
 }
 function haceCuanto(iso) { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); if (!isFinite(m)) return "";
   return m < 60 ? `hace ${Math.max(1, m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; }
+// Noticias de un valor: las 3 últimas, con su fuente; al tocar, se abre la web del medio
+const NWC = {};
+async function noticiasValor(e) {
+  const box = $("#nw-list"), btn = $("#b-news");
+  if (box.dataset.open === e.t) { box.innerHTML = ""; box.dataset.open = ""; btn.textContent = `📰 Últimas noticias de ${e.n}`; return; }
+  box.dataset.open = e.t; btn.textContent = "Cerrar noticias";
+  box.innerHTML = `<p class="note" style="margin:12px 0 0;text-align:center">Buscando noticias…</p>`;
+  const nombre = e.mk === "MP" ? e.n : e.n.replace(/\s*\(.*?\)\s*/g, " ").trim().replace(/,? (Inc\.?|Corporation|Corp\.?|plc|Holdings|Group|Company|Co\.)$/i, "").trim();
+  try {
+    const j = NWC[e.t] || (NWC[e.t] = await fetch(`/api/noticias?q=${encodeURIComponent(nombre)}&t=${encodeURIComponent(e.t)}&mk=${e.mk}`).then((r) => r.json()));
+    if (box.dataset.open !== e.t) return;
+    const it = (j.items || []).slice(0, 3);
+    box.innerHTML = it.length ? `<div class="news" style="margin-top:6px">${it.map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener"><b>${esc(n.t)}</b><span>Fuente: ${esc(n.f)}${n.d ? " · " + haceCuanto(n.d) : ""} ›</span></a>`).join("")}</div>`
+      : `<p class="note" style="margin:12px 0 0;text-align:center">No hay noticias de las últimas dos semanas.</p>`;
+  } catch { delete NWC[e.t]; box.innerHTML = `<p class="note" style="margin:12px 0 0;text-align:center">No se han podido cargar las noticias. Inténtalo en un momento.</p>`; }
+}
 function renderInicio() {
   const N = (S.news && S.news.items) || [];
   const cuenta = (f) => { const l = S.val.empresas.filter(f); return { t: l.length, c: l.filter((e) => zona(precio(e), e) === "compra").length }; };

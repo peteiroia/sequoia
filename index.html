@@ -23,7 +23,10 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
 html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-size:16px;overscroll-behavior:none}
-body{min-height:100dvh;padding:calc(var(--st) + 8px) 0 calc(var(--sb) + 92px);overflow-x:hidden}
+body{height:100dvh;overflow:hidden;padding:0}
+/* Armazón fijo: solo se desplaza el contenido; la barra de pestañas no se mueve nunca */
+#app{position:fixed;top:0;bottom:0;left:0;right:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-top:calc(var(--st) + 8px);padding-bottom:calc(var(--sb) + 96px)}
+body.kb .tabbar,body.kb .fab{display:none}
 body::before{content:"";position:fixed;inset:-20% -20% auto -20%;height:70vh;z-index:-1;
   background:radial-gradient(50% 50% at 50% 0%,rgba(227,191,99,.16),transparent 70%),radial-gradient(40% 40% at 90% 30%,rgba(34,211,166,.07),transparent 70%)}
 button,input,select{font:inherit;color:inherit;border:0;background:none}
@@ -753,7 +756,7 @@ function renderFav() {
 // ---------- inicio: noticias, buscador y mercados ----------
 function irA(tab, ix) {
   if (ix) { S.ix = ix; store.set("sq-ix", ix); const l = S.val.empresas.filter((e) => e.mk === "US" && (ix === "todas" || S.ind[ix]?.has(e.t))); if (l.length && !l.some((x) => x.t === S.sel.us)) S.sel.us = l[0].t; }
-  S.tab = tab; S.pan = 0; history.replaceState(null, "", "#" + tab + (enMercado() ? "/" + S.sel[tab] : "")); window.scrollTo(0, 0); render();
+  S.tab = tab; S.pan = 0; history.replaceState(null, "", "#" + tab + (enMercado() ? "/" + S.sel[tab] : "")); $("#app").scrollTo(0, 0); render();
 }
 function haceCuanto(iso) { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); if (!isFinite(m)) return "";
   return m < 60 ? `hace ${Math.max(1, m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; }
@@ -834,7 +837,7 @@ function elegir(t, scroll) {
   S.tab = TABMK[e.mk]; S.sel[S.tab] = t; S.pan = 0;
   history.replaceState(null, "", `#${S.tab}/${t}`);
   cerrarDrawer(); render();
-  if (scroll) window.scrollTo({ top: 0, behavior: "smooth" });
+  if (scroll) $("#app").scrollTo({ top: 0, behavior: "smooth" });
 }
 
 // ---------- gráfico interactivo (canvas) ----------
@@ -1138,9 +1141,12 @@ function info() {
 document.querySelectorAll(".tabbar button").forEach((b) => b.onclick = () => {
   S.tab = b.dataset.tab; S.pan = 0;
   history.replaceState(null, "", "#" + S.tab + (enMercado() ? "/" + S.sel[S.tab] : ""));
-  window.scrollTo(0, 0); render();
+  $("#app").scrollTo(0, 0); render();
 });
 $("#b-menu").onclick = abrirDrawer;
+// al escribir, el teclado no arrastra la barra de pestañas hacia arriba
+document.addEventListener("focusin", (e) => { if (e.target.matches("input,textarea,select")) document.body.classList.add("kb"); });
+document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches("input,textarea,select")) document.body.classList.remove("kb"); }, 100));
 $("#scrim").onclick = () => { cerrarDrawer(); cerrarSheet(); };
 $("#b-eye").onclick = () => { S.priv = !S.priv; render(); };
 $("#b-info").onclick = info;

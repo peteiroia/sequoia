@@ -111,6 +111,19 @@ button{cursor:pointer}
 .tabbar .in{max-width:560px;margin:0 auto;display:flex;gap:6px;background:rgba(22,27,36,.9);border:1px solid var(--line);border-radius:24px;padding:6px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
 .tabbar button{flex:1;padding:9px 0 7px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mut)}
 .tabbar button span{font-size:20px;line-height:1}
+.tabbar button{white-space:nowrap;letter-spacing:-.02em}
+.reco-item{display:block;width:100%;text-align:left;padding:14px;border-radius:20px;background:linear-gradient(135deg,rgba(25,195,145,.16),rgba(25,195,145,.04) 60%),var(--card);border:1px solid rgba(25,195,145,.35);margin-bottom:10px}
+.reco-top{display:flex;align-items:center;gap:12px}
+.reco-top .nm{flex:1;min-width:0}
+.reco-top .nm b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reco-top .nm small{color:var(--mut);font-size:12px}
+.reco-pc{font-size:24px;font-weight:800;color:var(--buy);text-align:right;line-height:1}
+.reco-pc small{display:block;font-size:11px;font-weight:600;color:var(--mut);margin-top:3px}
+.reco-esc{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.reco-esc span{font-size:11px;font-weight:700;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.05);color:var(--dim)}
+.reco-esc span.si{background:rgba(25,195,145,.18);color:var(--buy)}
+.reco-hero{text-align:center;padding:22px 18px}
+.reco-hero .big{font-size:54px;font-weight:800;color:var(--buy);line-height:1;text-shadow:0 0 30px rgba(25,195,145,.45)}
 .tabbar button.on{background:rgba(227,191,99,.14);color:var(--gold)}
 
 /* Cajón lateral */
@@ -189,6 +202,7 @@ button{cursor:pointer}
 <nav class="tabbar"><div class="in">
   <button data-tab="es" class="on"><span>🇪🇸</span>IBEX 35</button>
   <button data-tab="us"><span>🇺🇸</span>EE. UU.</button>
+  <button data-tab="reco"><span>🟢</span>Recomendación</button>
   <button data-tab="cartera"><span>💼</span>Mi cartera</button>
 </div></nav>
 
@@ -277,7 +291,7 @@ async function cargar() {
   S.cart = store.get("sq-cartera", []);
   S.w = store.get("sq-w", 0); if (!ESC.some((x) => x.w === S.w)) S.w = 0;
   const h = location.hash.slice(1).split("/");
-  if (["es", "us", "cartera"].includes(h[0])) S.tab = h[0];
+  if (["es", "us", "cartera", "reco"].includes(h[0])) S.tab = h[0];
   if (h[1] && emp(h[1])) S.sel[emp(h[1]).mk === "US" ? "us" : "es"] = h[1];
   render();
 }
@@ -286,10 +300,11 @@ async function cargar() {
 function render() {
   document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
   $("#fab").hidden = S.tab !== "cartera";
-  $("#b-menu").style.visibility = S.tab === "cartera" ? "hidden" : "visible";
+  $("#b-menu").style.visibility = S.tab === "cartera" || S.tab === "reco" ? "hidden" : "visible";
   document.body.classList.toggle("priv", S.priv);
   $("#b-eye").textContent = S.priv ? "🙈" : "👁";
   if (S.tab === "cartera") return renderCartera();
+  if (S.tab === "reco") return renderReco();
   renderMercado();
 }
 
@@ -400,6 +415,41 @@ function rankHTML(lista) {
   }).join("");
 }
 
+// ---------- recomendación: solo las que están en zona de compra ----------
+function renderReco() {
+  const a = ESC.find((x) => x.w === S.w) || ESC[0];
+  const mias = new Set(S.cart.map((c) => c.t));
+  const enCompra = S.val.empresas.filter((e) => precio(e) != null && zona(precio(e), e) === "compra")
+    .map((e) => ({ e, d: diff(e) })).sort((x, y) => x.d - y.d);
+  const item = ({ e, d }) => { const p = precio(e), r = ref(e), bajo = (1 - p / r.buy) * 100;
+    return `<button class="reco-item" data-t="${e.t}">
+      <div class="reco-top">
+        <span class="dot" style="background:var(--buy);box-shadow:0 0 12px var(--buy)"></span>
+        <span class="nm"><b>${esc(e.n)}${mias.has(e.t) ? " 💼" : ""}</b><small class="num">${money(p, e.cur)} · compra · compra &lt; ${money(r.buy, e.cur)}lt; ${money(r.buy, e.cur)}</small></span>
+        <span class="reco-pc num">${pct(d, 0)}<small>vs valor ${money(r.v, e.cur)}</small></span>
+      </div>
+      ${gauge(e, p)}
+      <div class="reco-esc">${ESC.map((x) => { const rx = ref(e, x.w), sin = x.w > 0 && !tec(e).vt;
+        return `<span class="${!sin && p < rx.buy ? "si" : ""}">${!sin && p < rx.buy ? "✓ " : ""}${x.n.replace(" plazo", "")}</span>`; }).join("")}</div>
+      <p class="note" style="margin:8px 0 0">${bajo >= 0 ? `Un ${nf(bajo, 1)}% por debajo del nivel de compra` : ""} · ${e.mk === "US" ? "🇺🇸 EE. UU." : "🇪🇸 IBEX 35"}</p>
+    </button>`; };
+  const grupo = (mk, t) => { const l = enCompra.filter((x) => x.e.mk === mk);
+    return `<div class="h2">${t} <span style="color:var(--buy)">· ${l.length}</span></div>` +
+      (l.length ? l.map(item).join("") : `<div class="card empty">Ahora mismo ninguna está en zona de compra en este escenario.</div>`); };
+  $("#view").innerHTML = `
+    ${mezclaHTML()}
+    <div class="card reco-hero">
+      <div class="big num">${enCompra.length}</div>
+      <div style="font-weight:700;margin-top:6px">${enCompra.length === 1 ? "empresa en zona de compra" : "empresas en zona de compra"}</div>
+      <div class="hero-sec" style="margin-top:4px">Escenario ${a.n.toLowerCase()} · ${a.d}</div>
+    </div>
+    ${grupo("ES", "🇪🇸 IBEX 35")}
+    ${grupo("US", "🇺🇸 EE. UU.")}
+    <p class="note" style="text-align:center;margin:18px 0">Las etiquetas de abajo muestran en qué escenarios está también en compra. Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
+  document.querySelectorAll(".reco-item").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
+  bindMezcla();
+}
+
 function elegir(t, scroll) {
   const e = emp(t); if (!e) return;
   S.tab = e.mk === "US" ? "us" : "es"; S.sel[S.tab] = t; S.pan = 0;
@@ -485,7 +535,7 @@ function dibujar(e) {
 
 // ---------- cajón lateral ----------
 function renderDrawer() {
-  if (S.tab === "cartera") return;
+  if (S.tab !== "es" && S.tab !== "us") return;
   $("#d-title").textContent = S.tab === "us" ? "EE. UU." : "IBEX 35";
   const q = $("#d-search").value.trim().toLowerCase();
   let l = mercado().filter((e) => !q || e.n.toLowerCase().includes(q) || e.t.toLowerCase().includes(q));
@@ -645,7 +695,7 @@ function info() {
 // ---------- eventos ----------
 document.querySelectorAll(".tabbar button").forEach((b) => b.onclick = () => {
   S.tab = b.dataset.tab; S.pan = 0;
-  history.replaceState(null, "", "#" + S.tab + (S.tab !== "cartera" ? "/" + S.sel[S.tab] : ""));
+  history.replaceState(null, "", "#" + S.tab + (S.tab === "es" || S.tab === "us" ? "/" + S.sel[S.tab] : ""));
   window.scrollTo(0, 0); render();
 });
 $("#b-menu").onclick = abrirDrawer;
@@ -655,10 +705,10 @@ $("#b-info").onclick = info;
 $("#fab").onclick = () => formulario();
 $("#d-search").oninput = renderDrawer;
 document.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { S.sort = b.dataset.sort; document.querySelectorAll("[data-sort]").forEach((x) => x.classList.toggle("on", x === b)); renderDrawer(); });
-let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => S.tab !== "cartera" && renderMercado(), 150); });
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => (S.tab === "es" || S.tab === "us") && renderMercado(), 150); });
 // deslizar desde el borde izquierdo abre la lista
 let ex = null; document.addEventListener("touchstart", (e) => { ex = e.touches[0].clientX < 18 ? e.touches[0].clientX : null; }, { passive: true });
-document.addEventListener("touchmove", (e) => { if (ex != null && e.touches[0].clientX - ex > 50 && S.tab !== "cartera") { ex = null; abrirDrawer(); } }, { passive: true });
+document.addEventListener("touchmove", (e) => { if (ex != null && e.touches[0].clientX - ex > 50 && (S.tab === "es" || S.tab === "us")) { ex = null; abrirDrawer(); } }, { passive: true });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 cargar().catch(() => { $("#view").innerHTML = `<div class="card empty">No se han podido cargar los datos. Comprueba la conexión.</div>`; });

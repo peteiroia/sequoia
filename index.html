@@ -205,6 +205,25 @@ button{cursor:pointer}
 .skel{color:var(--dim);text-align:center;padding:40px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .price.long{font-size:44px}
+/* Horizontal: toda la anchura y gráfico más grande */
+@media (orientation:landscape) and (max-height:600px){
+  .wrap{max-width:none;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .tabbar .in{max-width:none;margin:0 max(4px,env(safe-area-inset-left))}
+  .tabbar{padding-bottom:calc(var(--sb) + 4px)}
+  .tabbar button{flex-direction:row;justify-content:center;gap:6px;padding:7px 0;font-size:12px}
+  .tabbar button span{font-size:17px}
+  .chart{height:calc(100vh - 150px);min-height:220px}
+  .pills .pill{padding:8px}
+}
+.pv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.pv{background:var(--card2);border-radius:14px;padding:10px;text-align:center}
+.pv .l{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.pv .v{font-size:16px;font-weight:800;margin-top:4px}
+.pv .d{font-size:12px;color:var(--mut);margin-top:2px}
+.pv-bar{position:relative;height:10px;border-radius:6px;background:var(--card2);margin:16px 4px 4px}
+.pv-bar i{position:absolute;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,var(--sell),var(--fair),var(--buy))}
+.pv-bar b{position:absolute;top:-3px;width:3px;height:16px;margin-left:-1.5px;background:var(--fair);border-radius:2px}
+.pv-bar u{position:absolute;top:-5px;width:4px;height:20px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 8px #fff}
 </style>
 </head>
 <body>
@@ -322,7 +341,10 @@ function tec(e) {
   const vt = m50 && m200 ? (m50 + m200) / 2 : m50 || null;
   const p = s[s.length - 1];
   const tend = m200 == null ? null : p > m200 && m50 > m200 ? "alcista" : p < m200 && m50 < m200 ? "bajista" : "lateral";
-  return (TC[e.t] = { m50, m200, rsi, vt, tend, sma200: (i) => smaI(i, 200), vtAt: (i) => { const a = smaI(i, 50), b = smaI(i, 200); return a && b ? (a + b) / 2 : a; } });
+  // volatilidad a 6 meses (desviación típica de las rentabilidades diarias del último año × √126)
+  let sig = null; if (s.length > 60) { const r = []; for (let i = Math.max(1, s.length - 252); i < s.length; i++) r.push(Math.log(s[i] / s[i - 1]));
+    const mu = r.reduce((a, b) => a + b, 0) / r.length; sig = Math.sqrt(r.reduce((a, b) => a + (b - mu) ** 2, 0) / (r.length - 1)) * Math.sqrt(126); }
+  return (TC[e.t] = { m50, m200, rsi, vt, tend, sig, sma200: (i) => smaI(i, 200), vtAt: (i) => { const a = smaI(i, 50), b = smaI(i, 200); return a && b ? (a + b) / 2 : a; } });
 }
 // Valor de referencia = mezcla fundamental/técnico según el peso elegido
 function ref(e, peso = S.w) {
@@ -344,7 +366,7 @@ async function cargar() {
   S.val = v; S.pre = p;
   S.cart = store.get("sq-cartera", []);
   S.w = store.get("sq-w", 0); if (!ESC.some((x) => x.w === S.w)) S.w = 0;
-  S.mon = store.get("sq-mon", "EUR"); if (!MON[S.mon]) S.mon = "EUR";
+  S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", cartera: "EUR" }, store.get("sq-monT", {}));
   try { const a = await fetch("data/analistas.json", { cache: "no-cache" }); if (a.ok) S.an = (await a.json()).datos || {}; } catch {}
   try { const h = await fetch("data/historial.json", { cache: "no-cache" }); if (h.ok) S.hist = (await h.json()).datos || {}; } catch {}
   const h = location.hash.slice(1).split("/");
@@ -358,6 +380,7 @@ function render() {
   document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
   $("#fab").hidden = S.tab !== "cartera";
   $("#b-menu").style.visibility = enMercado() ? "visible" : "hidden";
+  S.mon = MON[S.monT[S.tab]] ? S.monT[S.tab] : "EUR";
   $("#b-mon").textContent = MON[S.mon].s;
   document.body.classList.toggle("priv", S.priv);
   $("#b-eye").textContent = S.priv ? "🙈" : "👁";
@@ -392,6 +415,7 @@ function renderMercado() {
       </div>
       ${gauge(e, p)}
     </div>
+    ${previsionHTML(e)}
     ${escenariosHTML(e)}
     <div class="card">
       <div class="ranges">${Object.keys(RANGES).map((k) => `<button data-r="${k}" class="${k === S.range ? "on" : ""}">${k}</button>`).join("")}</div>
@@ -409,8 +433,7 @@ function renderMercado() {
         <div class="stat"><div class="l">Valor técnico</div><div class="v num">${tec(e).vt ? money(tec(e).vt, e.cur) : "—"}</div></div>
         <div class="stat"><div class="l">Tendencia</div><div class="v" style="color:${{ alcista: "var(--buy)", bajista: "var(--sell)", lateral: "var(--fair)" }[tec(e).tend] || "var(--mut)"}">${tec(e).tend ? { alcista: "▲ Alcista", bajista: "▼ Bajista", lateral: "◆ Lateral" }[tec(e).tend] : "—"}</div></div>
         <div class="stat"><div class="l">RSI (14)</div><div class="v num" style="color:${tec(e).rsi > 70 ? "var(--sell)" : tec(e).rsi < 30 ? "var(--buy)" : "var(--text)"}">${tec(e).rsi == null ? "—" : nf(tec(e).rsi, 0) + (tec(e).rsi > 70 ? " · sobrecompra" : tec(e).rsi < 30 ? " · sobreventa" : "")}</div></div>
-        <div class="stat"><div class="l">Escenario pesimista</div><div class="v num">${money(e.pes, e.cur)}</div></div>
-        <div class="stat"><div class="l">Escenario optimista</div><div class="v num">${money(e.opt, e.cur)}</div></div>
+
       </div>
       <p class="note">${esc(e.base)}. Riesgo: ${esc(e.risk)}.<span class="conf">Fiabilidad ${esc(e.conf)}</span></p>
     </div>
@@ -425,6 +448,29 @@ function renderMercado() {
   renderDrawer();
 }
 
+// Previsión del escenario elegido: pesimista, media y optimista
+function prevision(e, peso = S.w) {
+  if (peso === -1) { const a = S.an[e.t]; if (!a || !a.m) return null;
+    return { pes: a.lo ?? a.m, med: a.m, opt: a.hi ?? a.m, nota: `Objetivo más bajo, medio y más alto de ${a.n || "los"} analistas` }; }
+  const k = fvA(e) / e.fv, t = tec(e);
+  const F = { pes: e.pes * k, med: fvA(e), opt: e.opt * k };
+  const T = t.vt && t.sig ? { pes: t.vt * Math.max(0.2, 1 - t.sig), med: t.vt, opt: t.vt * (1 + t.sig) } : null;
+  const w = T ? peso / 100 : 0, mix = (x) => (1 - w) * F[x] + w * (T ? T[x] : F[x]);
+  const nota = e.mk === "MP" ? "Fundamental: precio de incentivo −20% / +25%" : "Fundamental: menos crecimiento y más riesgo / más crecimiento y menos riesgo";
+  return { pes: mix("pes"), med: mix("med"), opt: mix("opt"),
+    nota: w === 1 ? "Técnico: valor técnico ± una desviación típica a 6 meses" : w > 0 ? nota + " · Técnico: ± una desviación típica a 6 meses" : nota };
+}
+function previsionHTML(e) {
+  const pv = prevision(e), p = precio(e), a = ESC.find((x) => x.w === S.w) || ESC[0];
+  if (!pv) return "";
+  const lo = Math.min(pv.pes, p ?? pv.pes) * 0.95, hi = Math.max(pv.opt, p ?? pv.opt) * 1.05, x = (v) => ((v - lo) / (hi - lo)) * 100;
+  const caja = (n, v, col) => `<div class="pv"><div class="l" style="color:${col}">${n}</div><div class="v num">${money(v, e.cur)}</div>
+    <div class="d num">${p == null ? "" : pct((v / p - 1) * 100, 0)}</div></div>`;
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Previsión de valor</b><span class="hero-sec">${a.n}</span></div>
+    <div class="pv-grid">${caja("Pesimista", pv.pes, "var(--sell)")}${caja("Medio", pv.med, "var(--fair)")}${caja("Optimista", pv.opt, "var(--buy)")}</div>
+    <div class="pv-bar"><i style="left:${x(pv.pes)}%;width:${x(pv.opt) - x(pv.pes)}%"></i><b style="left:${x(pv.med)}%"></b>${p == null ? "" : `<u style="left:${x(p)}%"></u>`}</div>
+    <p class="note" style="margin:8px 0 0">${pv.nota}. La raya blanca es el precio actual; el % indica cuánto subiría o bajaría hasta cada valor.</p></div>`;
+}
 function mezclaHTML() {
   const a = ESC.find((x) => x.w === S.w) || ESC[0];
   return `<div class="card" style="padding:14px">
@@ -834,11 +880,11 @@ $("#b-info").onclick = info;
 document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest("#b-lock")) bloquear(); });
 $("#b-mon").onclick = () => {
   const u = (k) => { const e = S.val.empresas.find((x) => x.t === "SAN") || S.val.empresas[0]; return k; };
-  $("#sheet-body").innerHTML = `<h3>Ver precios en</h3>
+  $("#sheet-body").innerHTML = `<h3>Ver precios en</h3><p class="hero-sec" style="margin:-10px 0 8px">Solo para ${{ es: "🇪🇸 IBEX 35", us: "🇺🇸 EE. UU.", mp: "🪙 Materias primas", reco: "Recomendación", cartera: "Mi cartera" }[S.tab]}: cada pestaña recuerda la suya.</p>
     <p class="hero-sec" style="margin:-6px 0 14px">Todas las cotizaciones, valores y gráficos se pasan a la moneda elegida, cada día a su cambio.</p>
-    <div class="mon-opts">${Object.entries(MON).map(([k, m]) => `<button data-mon="${k}" class="${k === S.mon ? "on" : ""}"><b>${m.s} ${m.n}</b><small>${{ EUR: "Por defecto", USD: "Dólar estadounidense" }[k]}</small></button>`).join("")}</div>
+    <div class="mon-opts">${Object.entries(MON).map(([k, m]) => `<button data-mon="${k}" class="${k === S.mon ? "on" : ""}"><b>${m.s} ${m.n}</b><small>${{ EUR: "Euro", USD: "Dólar estadounidense" }[k]}</small></button>`).join("")}</div>
 `;
-  $("#sheet-body").querySelectorAll("[data-mon]").forEach((b) => b.onclick = () => { S.mon = b.dataset.mon; store.set("sq-mon", S.mon); cerrarSheet(); render(); });
+  $("#sheet-body").querySelectorAll("[data-mon]").forEach((b) => b.onclick = () => { S.monT[S.tab] = b.dataset.mon; store.set("sq-monT", S.monT); cerrarSheet(); render(); });
   abrirSheet();
 };
 $("#fab").onclick = () => formulario();

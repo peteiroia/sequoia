@@ -1,4 +1,4 @@
-// Sequoia · las 5 noticias de mercados más relevantes (titulares RSS; la app enlaza a la web del medio)
+// Sequoia · las 10 noticias de mercados más relevantes (titulares RSS; la app enlaza a la web del medio)
 // Relevancia = temas que mueven los mercados + empresas seguidas + cuántos medios cuentan lo mismo + lo reciente que es.
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -61,9 +61,9 @@ for (const n of recientes) {
   const pw = palabras(n.t);
   // sin repetir la misma noticia contada por otro medio (comparten nombres o palabras clave)
   if (usadas.some((u) => { const c = [...u].filter((w) => pw.has(w)); return c.length >= 3 || c.filter((w) => w.length >= 6).length >= 2 || c.length / Math.min(u.size, pw.size) >= 0.3; })) continue;
-  if (elegidas.filter((e) => e.f === n.f).length >= 2) continue; // como mucho 2 por medio
+  if (elegidas.filter((e) => e.f === n.f).length >= 3) continue; // como mucho 3 por medio
   elegidas.push({ t: n.t, url: n.url, f: n.f, d: n.d ? new Date(n.d).toISOString() : null }); usadas.push(pw);
-  if (elegidas.length === 5) break;
+  if (elegidas.length === 10) break;
 }
 console.log(`Titulares: ${todas.length} · recientes: ${recientes.length} · elegidos: ${elegidas.length}`);
 fallos.forEach((f) => console.log("FALLO", f));

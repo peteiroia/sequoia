@@ -831,15 +831,15 @@ function renderInicio() {
   ];
   $("#view").innerHTML = `
     ${climaHTML()}
-    <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>📰 Noticias más relevantes</b><span class="hero-sec">${S.news?.actualizado ? haceCuanto(S.news.actualizado) : ""}</span></div>
-      <div class="news">${N.length ? N.slice(0, 5).map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener"><b>${esc(n.t)}</b><span>Fuente: ${esc(n.f)}${n.d ? " · " + haceCuanto(n.d) : ""} ›</span></a>`).join("")
-        : `<p class="note" style="margin:10px 0 0">Las noticias se cargan con la próxima actualización de la tarde.</p>`}</div></div>
     <div class="card" style="padding:12px">
       <input class="search" id="i-search" placeholder="🔍 Buscar empresa o materia prima" autocomplete="off" style="margin:0">
       <div id="i-res"></div>
     </div>
     <div class="mk-grid">${M.map(([tab, ix, ic, n, c]) => `<button class="mk" data-mk="${tab}" data-mkix="${ix || ""}"><span class="ic gi">${ic}</span><b>${n}</b><div class="mk-vd">${vdHTML(ix ? IDX[ix] ?? c.media : tab === "es" ? IDX.es ?? c.media : c.media, "vd big")}<small>${ix || tab === "es" ? (IDX[ix || "es"] != null ? "hoy" : "media") : "media"}</small></div>
       <small><span class="up">▲ ${c.sube}</span> · <span class="dn">▼ ${c.baja}</span> · <span style="color:var(--buy)">${c.c} en oportunidad</span></small></button>`).join("")}</div>
+    <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>📰 Las 10 noticias más relevantes</b><span class="hero-sec">${S.news?.actualizado ? haceCuanto(S.news.actualizado) : ""}</span></div>
+      <div class="news">${N.length ? N.slice(0, 10).map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener"><b>${esc(n.t)}</b><span>Fuente: ${esc(n.f)}${n.d ? " · " + haceCuanto(n.d) : ""} ›</span></a>`).join("")
+        : `<p class="note" style="margin:10px 0 0">Las noticias se cargan con la próxima actualización de la tarde.</p>`}</div></div>
     <div class="aviso-legal"><b>Esto no es una recomendación de compra o de inversión</b>, sino un análisis para estudiar las oportunidades de inversión. «Oportunidad» = cotiza por debajo de su nivel de compra en el escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}.</div>`;
   document.querySelectorAll("[data-mk]").forEach((b) => b.onclick = () => irA(b.dataset.mk, b.dataset.mkix || (b.dataset.mk === "us" ? "todas" : null)));
   const inp = $("#i-search");

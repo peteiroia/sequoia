@@ -96,7 +96,7 @@ try {
       const pts = [];
       for (const d of fechas) {
         const v = ttm(d); if (v == null) continue;
-        const ratio = Math.min(1.8, Math.max(0.4, v / b0));
+        const ratio = Math.min(2.5, Math.max(0.15, v / b0));
         const fv = Math.round(e.fv * ratio * 1000) / 1000;
         if (!pts.length || Math.abs(pts[pts.length - 1][1] / fv - 1) > 0.001) pts.push([d, fv]);
       }

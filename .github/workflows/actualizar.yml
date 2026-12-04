@@ -38,10 +38,12 @@ jobs:
           git add data/precios.json data/senales.json
           git diff --cached --quiet || git commit -m "Cierres $(date -u +%Y-%m-%d)"
           git push
+      # Avisos desactivados por ahora: para activarlos, quitar las líneas "if: false" de los dos pasos siguientes
       - name: Esperar al despliegue
-        if: github.event_name != 'push'
+        if: false
         run: sleep 75
       - name: Enviar avisos
+        if: false
         env:
           SITE_URL: ${{ vars.SITE_URL }}
           AVISOS_KEY: ${{ secrets.AVISOS_KEY }}

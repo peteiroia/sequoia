@@ -60,7 +60,7 @@ for (const [t, s] of Object.entries(series)) {
 // Valor técnico = media de las medias móviles de 50 y 200 sesiones (igual que en la app)
 const media = (arr, n) => arr.length >= n ? arr.slice(-n).reduce((a, b) => a + b, 0) / n : null;
 const vtec = (c) => { const m50 = media(c, 50), m200 = media(c, 200); return m50 && m200 ? (m50 + m200) / 2 : m50; };
-const PESOS = [0, 10, 20, 30, 40, 50];
+const PESOS = [0, 15, 30, 40, 100]; // Fundamental, Largo, Medio, Corto, Técnico
 const cambios = [];
 for (const e of val.empresas) {
   const s = series[e.t];

@@ -73,6 +73,11 @@ button{cursor:pointer}
 /* Gráfico */
 .ranges{display:flex;gap:4px;background:var(--card2);border-radius:14px;padding:4px;margin-bottom:12px}
 .ranges button{flex:1;padding:8px 0;border-radius:10px;font-size:14px;font-weight:700;color:var(--mut)}
+.esc button{font-size:12px;letter-spacing:-.2px}
+.esc-list{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.esc-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;background:var(--card2);width:100%;text-align:left;border:1px solid transparent}
+.esc-row.on{border-color:rgba(227,191,99,.5);background:rgba(227,191,99,.08)}
+.esc-row .nm{flex:1;min-width:0}.esc-row .nm b{display:block;font-size:15px}.esc-row .nm small,.esc-row small{font-size:12px;color:var(--mut)}
 .ranges button.on{background:linear-gradient(180deg,#fff3cf,var(--gold));color:#1a1408}
 .chart{position:relative;height:300px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .chart canvas{width:100%;height:100%;display:block}
@@ -205,6 +210,14 @@ const S = {
   tab: "es", sel: { es: "ITX", us: "NVDA" }, range: "1A", sort: "diff", priv: false,
   val: null, pre: null, cart: [], pan: 0, w: 0,
 };
+const ESC = [
+  { w: 0, n: "Fundamental", d: "100% fundamental" },
+  { w: 15, n: "Largo plazo", d: "85% fund. · 15% técnico" },
+  { w: 30, n: "Medio plazo", d: "70% fund. · 30% técnico" },
+  { w: 40, n: "Corto plazo", d: "60% fund. · 40% técnico" },
+  { w: 100, n: "Técnico", d: "100% técnico" },
+];
+const AVISOS_ON = false; // avisos desactivados por ahora
 const RANGES = { "1S": 5, "1M": 22, "1A": 252, "2A": 504, "3A": 756, "5A": 1260 };
 const COL = { compra: "#22d3a6", venta: "#ff5a6e", justo: "#ffb547" };
 const TXT = { compra: "Zona de compra", venta: "Zona de venta", justo: "Valor justo" };
@@ -246,8 +259,8 @@ function tec(e) {
   return (TC[e.t] = { m50, m200, rsi, vt, tend, sma200: (i) => i >= 199 ? s.slice(i - 199, i + 1).reduce((a, b) => a + b, 0) / 200 : null });
 }
 // Valor de referencia = mezcla fundamental/técnico según el peso elegido
-function ref(e) {
-  const t = tec(e), w = t.vt ? S.w / 100 : 0;
+function ref(e, peso = S.w) {
+  const t = tec(e), w = t.vt ? peso / 100 : 0;
   const v = (1 - w) * e.fv + w * (t.vt || e.fv);
   return { v, buy: v * (1 - e.m), sell: v * (1 + e.m), w };
 }
@@ -262,7 +275,7 @@ async function cargar() {
   ]);
   S.val = v; S.pre = p;
   S.cart = store.get("sq-cartera", []);
-  S.w = store.get("sq-w", 0);
+  S.w = store.get("sq-w", 0); if (!ESC.some((x) => x.w === S.w)) S.w = 0;
   const h = location.hash.slice(1).split("/");
   if (["es", "us", "cartera"].includes(h[0])) S.tab = h[0];
   if (h[1] && emp(h[1])) S.sel[emp(h[1]).mk === "US" ? "us" : "es"] = h[1];
@@ -305,6 +318,7 @@ function renderMercado() {
       </div>
       ${gauge(e, p)}
     </div>
+    ${escenariosHTML(e)}
     <div class="card">
       <div class="ranges">${Object.keys(RANGES).map((k) => `<button data-r="${k}" class="${k === S.range ? "on" : ""}">${k}</button>`).join("")}</div>
       <div class="chart" id="chart"><canvas id="cv"></canvas><div class="tip num" id="tip"></div></div>
@@ -313,7 +327,7 @@ function renderMercado() {
     </div>
     <div class="card">
       <div class="stats">
-        <div class="stat"><div class="l">Valor de referencia${S.w ? ` (${100 - S.w}/${S.w})` : ""}</div><div class="v num">${money(ref(e).v, e.cur)}</div></div>
+        <div class="stat"><div class="l">Valor de referencia · ${(ESC.find((x) => x.w === S.w) || ESC[0]).n}</div><div class="v num">${money(ref(e).v, e.cur)}</div></div>
         <div class="stat"><div class="l">Margen de seguridad</div><div class="v num">±${nf(e.m * 100, 0)}%</div></div>
         <div class="stat"><div class="l" style="color:var(--buy)">Compra por debajo de</div><div class="v num">${money(ref(e).buy, e.cur)}</div></div>
         <div class="stat"><div class="l" style="color:var(--sell)">Venta por encima de</div><div class="v num">${money(ref(e).sell, e.cur)}</div></div>
@@ -337,12 +351,24 @@ function renderMercado() {
 }
 
 function mezclaHTML() {
+  const a = ESC.find((x) => x.w === S.w) || ESC[0];
   return `<div class="card" style="padding:14px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b>Mezcla de análisis</b><span class="hero-sec num">Fundamental ${100 - S.w}% · Técnico ${S.w}%</span></div>
-    <div class="ranges" style="margin:0">${[0, 10, 20, 30, 40, 50].map((w) => `<button data-w="${w}" class="${w === S.w ? "on" : ""}">${w}%</button>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b>Escenario</b><span class="hero-sec">${a.d}</span></div>
+    <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-w="${x.w}" class="${x.w === S.w ? "on" : ""}">${x.n.replace(" plazo", "")}</button>`).join("")}</div>
   </div>`;
 }
-function bindMezcla() { document.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => { S.w = +b.dataset.w; store.set("sq-w", S.w); if (store.get("sq-avisos", false)) activarAvisos(true); render(); }); }
+function escenariosHTML(e) {
+  const p = precio(e);
+  return `<div class="card"><b>Los 5 escenarios</b>
+    <div class="esc-list">${ESC.map((x) => { const r = ref(e, x.w), tv = tec(e).vt;
+      const sin = x.w > 0 && !tv, d = p == null || sin ? null : (p / r.v - 1) * 100, z = p == null || sin ? "justo" : p < r.buy ? "compra" : p > r.sell ? "venta" : "justo";
+      return `<button class="esc-row ${x.w === S.w ? "on" : ""}" data-w="${x.w}">
+        <span class="dot" style="background:${sin ? "var(--dim)" : COL[z]}"></span>
+        <span class="nm"><b>${x.n}</b><small>${x.d}</small></span>
+        <span class="num" style="text-align:right"><b>${sin ? "—" : money(r.v, e.cur)}</b><small style="display:block;color:${sin ? "var(--dim)" : COL[z]}">${d == null ? "sin datos" : pct(d, 0)}</small></span>
+      </button>`; }).join("")}</div></div>`;
+}
+function bindMezcla() { document.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => { S.w = +b.dataset.w; store.set("sq-w", S.w); if (AVISOS_ON && store.get("sq-avisos", false)) activarAvisos(true); render(); }); }
 function gauge(e, p) {
   // escala: de pesimista*0.85 a optimista*1.15 (incluye siempre el precio)
   const rf = ref(e);
@@ -511,13 +537,13 @@ function renderCartera() {
           <div><div class="l">Equilibrio</div><div class="v num money">${money(r.equilibrio, r.e.cur)}</div></div>
         </div>
         ${r.z !== "justo" ? `<div class="alert ${r.z}">${r.z === "compra" ? "▼ Por debajo de la franja: zona teórica de compra" : "▲ Por encima de la franja: zona teórica de venta"}</div>` : ""}
-        <div class="row-btns"><button class="btn" data-ed="${c.id}">Editar</button><button class="btn" data-del="${c.id}">Borrar</button><span class="hero-sec" style="align-self:center;margin-left:auto">${c.avisar ? "🔔 Avisos" : "🔕"}</span></div>
+        <div class="row-btns"><button class="btn" data-ed="${c.id}">Editar</button><button class="btn" data-del="${c.id}">Borrar</button>${AVISOS_ON ? `<span class="hero-sec" style="align-self:center;margin-left:auto">${c.avisar ? "🔔 Avisos" : "🔕"}</span>` : ""}</div>
       </div>`).join("") : `<div class="card empty">Aún no has apuntado ninguna compra.<br>Pulsa <b>+</b> para añadir la primera.<br><br>Todo se guarda solo en este iPhone: no hay conexión con ningún banco.</div>`}
-    <div class="card">
+    ${AVISOS_ON ? `<div class="card">
       <b>Avisos en el móvil</b>
       <p class="note">Te aviso cuando un valor de tu cartera con 🔔 entra en zona de compra o de venta, después del cierre. Solo se envía el nombre del valor, nunca tus importes.</p>
       <div class="row-btns"><button class="btn gold full" id="b-push">${subOK ? "Avisos activados · actualizar" : "Activar avisos"}</button></div>
-    </div>
+    </div>` : ""}
     <div class="card">
       <b>Copia de seguridad</b>
       <p class="note">Tu cartera vive solo en este iPhone. Guarda una copia por si cambias de móvil o borras Safari.</p>
@@ -528,12 +554,12 @@ function renderCartera() {
   document.querySelectorAll("[data-del]").forEach((b) => { let armed = false; b.onclick = () => {
     if (!armed) { armed = true; b.textContent = "¿Seguro?"; setTimeout(() => { armed = false; b.textContent = "Borrar"; }, 3500); return; }
     S.cart = S.cart.filter((c) => c.id !== b.dataset.del); guardar(); render(); }; });
-  $("#b-push").onclick = activarAvisos;
+  if ($("#b-push")) $("#b-push").onclick = activarAvisos;
   $("#b-exp").onclick = exportar;
   $("#b-imp").onclick = () => $("#f-imp").click();
   $("#f-imp").onchange = importar;
 }
-function guardar() { if (!store.set("sq-cartera", S.cart)) toast("No se ha podido guardar"); if (store.get("sq-avisos", false)) activarAvisos(true); }
+function guardar() { if (!store.set("sq-cartera", S.cart)) toast("No se ha podido guardar"); if (AVISOS_ON && store.get("sq-avisos", false)) activarAvisos(true); }
 
 function formulario(c) {
   const hoy = new Date().toISOString().slice(0, 10);
@@ -551,7 +577,7 @@ function formulario(c) {
       <label>Custodia (% anual)<input name="custPct" type="number" step="any" min="0" inputmode="decimal" value="${c.custPct}" placeholder="0"></label>
       <label>Comisión de venta prevista<input name="comVenta" type="number" step="any" min="0" inputmode="decimal" value="${c.comVenta}" placeholder="0"></label>
       <label>Dividendos cobrados<input name="divs" type="number" step="any" min="0" inputmode="decimal" value="${c.divs}" placeholder="0"></label>
-      <label class="full chk"><input type="checkbox" name="avisar" ${c.avisar ? "checked" : ""}>🔔 Avisarme si entra en zona de compra o de venta</label>
+      ${AVISOS_ON ? `<label class="full chk"><input type="checkbox" name="avisar" ${c.avisar ? "checked" : ""}>🔔 Avisarme si entra en zona de compra o de venta</label>` : `<input type="hidden" name="avisar" value="${c.avisar ? "1" : ""}">`}
       <p class="note full" style="margin:0">Importes en la moneda del valor (€ o $), con IVA si tu banco lo cobra. Si compraste en varias veces, apunta cada compra por separado.</p>
       <button class="btn gold full" style="grid-column:1/-1;padding:15px" type="submit">Guardar</button>
     </form>`;
@@ -608,7 +634,7 @@ function info() {
     <h3>Cómo funciona</h3>
     <p><b>Valor fundamental.</b> Para cada empresa estimo el dinero que podría repartir al accionista: beneficio × (1 − crecimiento ÷ rentabilidad sobre fondos propios). Proyecto 5 años de crecimiento, otros 5 convergiendo al largo plazo y un valor terminal, todo descontado al coste de capital de cada empresa. En Telefónica, Ferrovial, Cellnex, Colonial y Merlin uso directamente la caja; en SpaceX y Anthropic, que aún no tienen beneficios estables, parto de sus ingresos y de un margen a largo plazo.</p>
     <p><b>Franjas.</b> Naranja: valor justo (valor ± margen de seguridad: 20% en negocios estables, 25% en bancos e infraestructuras, 35% en cíclicas o muy endeudadas). Verde por debajo: zona teórica de compra. Rojo por encima: zona teórica de venta. La línea blanca es el valor fundamental <b>actual</b>; en los años pasados del gráfico sirve como referencia, no es el valor que tenía entonces.</p>
-    <p><b>Mezcla con análisis técnico.</b> Puedes dar un 10–50% de peso al análisis técnico. El valor técnico es la media de las medias móviles de 50 y 200 sesiones (el nivel al que el precio tiende a volver). El valor de referencia es la mezcla: por ejemplo, con 30%, 70% fundamental + 30% técnico, y las franjas se calculan sobre esa mezcla. También verás la tendencia (precio y media de 50 frente a la de 200) y el RSI de 14 sesiones (por encima de 70, sobrecompra; por debajo de 30, sobreventa), que son orientativos y no entran en la mezcla.</p>
+    <p><b>Cinco escenarios.</b> Fundamental (100% fundamental), Largo plazo (85% fundamental + 15% técnico), Medio plazo (70% + 30%), Corto plazo (60% + 40%) y Técnico (100% técnico). El valor técnico es la media de las medias móviles de 50 y 200 sesiones, el nivel al que el precio tiende a volver. Las franjas se calculan sobre el valor de cada escenario. La tendencia y el RSI de 14 sesiones son orientativos y no entran en el cálculo.</p>
     <p><b>Fiabilidad.</b> Cada valor indica si el modelo es fiable (alta), aproximado (media) o poco adecuado para ese negocio (baja). Pequeños cambios en las hipótesis mueven el valor un 20–30%.</p>
     <p><b>Datos.</b> Valoraciones del ${f}. Cotizaciones de cierre actualizadas cada día laborable tras el cierre (Madrid 17:35, Nueva York 22:00 hora española). Última actualización: ${act}.</p>
     <p><b>Aviso importante.</b> Sequoia la ha creado Claude, la IA de Anthropic, y Anthropic es una de las empresas analizadas: tenlo en cuenta al leer su valoración, hecha con el mismo método que las demás. Nada de esto es asesoramiento financiero.</p>

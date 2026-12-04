@@ -1,6 +1,6 @@
 # 🌲 Sequoia
 
-App para el móvil que compara la cotización de las 35 empresas del IBEX 35 y de 17 grandes de EE. UU. con su **valor fundamental** estimado, con la opción de mezclarlo con **análisis técnico** (10–50%). Incluye **Mi cartera** (se guarda solo en tu iPhone) con comisiones, custodia y dividendos, y **avisos** cuando un valor que tienes entra en zona de compra o de venta.
+App para el móvil que compara la cotización de las 35 empresas del IBEX 35 y de 17 grandes de EE. UU. con su **valor fundamental** estimado, en **5 escenarios**: Fundamental (100%), Largo plazo (85/15), Medio plazo (70/30), Corto plazo (60/40) y Técnico (100%). Incluye **Mi cartera** (se guarda solo en tu iPhone) con comisiones, custodia y dividendos, y **avisos** cuando un valor que tienes entra en zona de compra o de venta.
 
 > Estimaciones propias con un modelo simplificado. No es asesoramiento financiero.
 

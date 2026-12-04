@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
     const id = "sub:" + crypto.createHash("sha256").update(sub.endpoint).digest("hex").slice(0, 32);
     if (req.method === "DELETE") { await kv("DEL", id); await kv("SREM", "subs", id); return res.status(200).json({ ok: true }); }
     const tickers = (Array.isArray(body.tickers) ? body.tickers : []).filter((t) => /^[A-Z]{1,6}$/.test(t)).slice(0, 100);
-    const w = [0, 10, 20, 30, 40, 50].includes(+body.w) ? +body.w : 0;
+    const w = [0, 15, 30, 40, 100].includes(+body.w) ? +body.w : 0;
     await kv("SET", id, JSON.stringify({ sub, tickers, w, at: Date.now() }));
     await kv("SADD", "subs", id);
     return res.status(200).json({ ok: true, tickers });

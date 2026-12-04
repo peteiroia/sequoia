@@ -1,93 +1,10 @@
 {
- "actualizado": "2026-12-04T19:41:25.474Z",
- "cambios": [
-  {
-   "t": "IDR",
-   "n": "Indra",
-   "mk": "ES",
-   "cur": "EUR",
-   "w": 0,
-   "zona": "venta",
-   "p": 65.96,
-   "fecha": "2026-12-04",
-   "buy": 38.704,
-   "sell": 64.506
-  },
-  {
-   "t": "IDR",
-   "n": "Indra",
-   "mk": "ES",
-   "cur": "EUR",
-   "w": 15,
-   "zona": "venta",
-   "p": 65.96,
-   "fecha": "2026-12-04",
-   "buy": 39.412,
-   "sell": 65.687
-  },
-  {
-   "t": "ABBV",
-   "n": "AbbVie",
-   "mk": "US",
-   "cur": "USD",
-   "w": 40,
-   "zona": "venta",
-   "p": 287.92,
-   "fecha": "2026-12-04",
-   "buy": 171.809,
-   "sell": 286.348
-  },
-  {
-   "t": "ACN",
-   "n": "Accenture",
-   "mk": "US",
-   "cur": "USD",
-   "w": 100,
-   "zona": "venta",
-   "p": 258.05,
-   "fecha": "2026-12-04",
-   "buy": 168.544,
-   "sell": 252.816
-  },
-  {
-   "t": "DE",
-   "n": "Deere",
-   "mk": "US",
-   "cur": "USD",
-   "w": 30,
-   "zona": "venta",
-   "p": 668.49,
-   "fecha": "2026-12-04",
-   "buy": 400.718,
-   "sell": 667.863
-  },
-  {
-   "t": "JNJ",
-   "n": "Johnson & Johnson",
-   "mk": "US",
-   "cur": "USD",
-   "w": 30,
-   "zona": "venta",
-   "p": 267.205,
-   "fecha": "2026-12-04",
-   "buy": 159.152,
-   "sell": 265.253
-  },
-  {
-   "t": "PEP",
-   "n": "PepsiCo",
-   "mk": "US",
-   "cur": "USD",
-   "w": 40,
-   "zona": "compra",
-   "p": 137.885,
-   "fecha": "2026-12-04",
-   "buy": 138.065,
-   "sell": 207.098
-  }
- ],
+ "actualizado": "2026-12-04T19:56:27.058Z",
+ "cambios": [],
  "fallos": [
-  "URANIO: Yahoo UX=F: pocos datos / stooq ux=f.us HTTP 403"
+  "URANIO: Yahoo UX=F: pocos datos",
+  "AES: Yahoo AES: pocos datos",
+  "TECH: Yahoo TECH: pocos datos"
  ],
  "avisosCalidad": []
 }

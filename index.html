@@ -148,6 +148,11 @@ button{cursor:pointer}
 .mk b{font-size:17px}.mk small{font-size:12px;color:var(--mut)}
 .mk:active{border-color:var(--gold)}
 #i-res .ditem{margin-top:6px}
+.vd{font-weight:700;font-size:13px;white-space:nowrap}.vd.up,.up{color:var(--buy)}.vd.dn,.dn{color:var(--sell)}
+.vd.sm{font-size:11.5px}.vd.blk{display:block;font-size:11px;text-align:right;margin-top:2px}
+.vd.big{font-size:20px;font-weight:800}
+.hero-vd{margin-top:4px}
+.mk-vd{display:flex;align-items:baseline;gap:6px;margin:2px 0;white-space:nowrap}.mk-vd small{font-size:11px;color:var(--mut)}
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -356,6 +361,10 @@ function cargarSerie(t) {
   return (PEND[t] = fetch(`data/s/${encodeURIComponent(t)}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
     .then((s) => { S.ser[t] = s; delete TC[t]; delete PEND[t]; return s; }));
 }
+// Variación del día (cierre de hoy frente al anterior)
+function varDia(e) { const r = S.res[e.t]; if (r && r.p1) return (r.p / r.p1 - 1) * 100;
+  const s = serie(e.t); return s.length > 1 ? (s[s.length - 1][1] / s[s.length - 2][1] - 1) * 100 : null; }
+const vdHTML = (v, cls = "vd") => v == null || !isFinite(v) ? "" : `<span class="${cls} ${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "▲" : v < 0 ? "▼" : "■"} ${nf(Math.abs(v), 2)}%</span>`;
 function precio(e) { const r = S.res[e.t]; if (r) return r.p; const s = serie(e.t); return s.length ? s[s.length - 1][1] : e.p0; }
 function fechaP(e) { const r = S.res[e.t]; if (r) return r.f; const s = serie(e.t); return s.length ? s[s.length - 1][0] : null; }
 // ---------- análisis técnico ----------
@@ -474,7 +483,7 @@ function renderMercado() {
         <span class="badge ${z}"${ref(e).na ? ' style="opacity:.5"' : ""}>${ref(e).na ? "Sin valoración" : TXT[z]}</span>
       </div>
       <div class="hero-nums" data-i="precio">
-        <div class="price num${p != null && money(p, e.cur).length > 10 ? " long" : ""}">${p == null ? "—" : money(p, e.cur).replace(/ (\S+)$/, "<small> $1</small>")}</div>
+        <div><div class="price num${p != null && money(p, e.cur).length > 10 ? " long" : ""}">${p == null ? "—" : money(p, e.cur).replace(/ (\S+)$/, "<small> $1</small>")}</div>${varDia(e) == null ? "" : `<div class="hero-vd">${vdHTML(varDia(e))} <span style="color:var(--mut);font-size:12px">hoy</span></div>`}</div>
         <div class="delta"><div class="v num ${d < 0 ? "pos" : "neg"}">${d == null ? "—" : pct(d, 0)}</div><div class="l">${d == null ? (ref(e).na ? "sin valoración en este escenario" : "") : d < 0 ? "por debajo de su valor" : "por encima de su valor"}</div></div>
       </div>
       ${gauge(e, p)}
@@ -611,7 +620,7 @@ function rankHTML(lista) {
     const z = zona(precio(e), e), w = d == null ? 0 : Math.min(50, (Math.abs(d) / mx) * 50);
     return `<button class="ritem" data-t="${e.t}">
       <span class="dot" style="background:${COL[z]};box-shadow:0 0 10px ${COL[z]}"></span>
-      <span class="nm"><b>${esc(e.n)}</b><small class="num">${precio(e) == null ? "sin cotización aún" : money(precio(e), e.cur) + (ref(e).na ? "" : " · valor " + money(ref(e).v, e.cur))}</small></span>
+      <span class="nm"><b>${esc(e.n)}</b><small class="num">${precio(e) == null ? "sin cotización aún" : money(precio(e), e.cur) + " " + vdHTML(varDia(e), "vd sm") + (ref(e).na ? "" : " · valor " + money(ref(e).v, e.cur))}</small></span>
       <span class="rbar"><i style="width:${w}%;left:${d < 0 ? 50 - w : 50}%;background:${COL[z]}"></i>
       <b style="${d < 0 ? "left:53%" : "right:53%"};color:${COL[z]}">${d == null ? "" : pct(d, 0)}</b></span>
     </button>`;
@@ -781,7 +790,10 @@ async function noticiasValor(e) {
 }
 function renderInicio() {
   const N = (S.news && S.news.items) || [];
-  const cuenta = (f) => { const l = S.val.empresas.filter(f); return { t: l.length, c: l.filter((e) => zona(precio(e), e) === "compra").length }; };
+  const cuenta = (f) => { const l = S.val.empresas.filter(f), v = l.map(varDia).filter((x) => x != null && isFinite(x));
+    return { t: l.length, c: l.filter((e) => zona(precio(e), e) === "compra").length, sube: v.filter((x) => x > 0).length, baja: v.filter((x) => x < 0).length,
+      media: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }; };
+  const IDX = { es: S.mkt?.ibex?.d1, NDX: S.mkt?.ndx?.d1, SP: S.mkt?.sp?.d1 };
   const M = [
     ["es", null, "🇪🇸", "IBEX 35", cuenta((e) => e.mk === "ES")],
     ["mp", null, "🪙", "Materias primas", cuenta((e) => e.mk === "MP")],
@@ -797,14 +809,15 @@ function renderInicio() {
       <input class="search" id="i-search" placeholder="🔍 Buscar empresa o materia prima" autocomplete="off" style="margin:0">
       <div id="i-res"></div>
     </div>
-    <div class="mk-grid">${M.map(([tab, ix, ic, n, c]) => `<button class="mk" data-mk="${tab}" data-mkix="${ix || ""}"><span class="ic">${ic}</span><b>${n}</b><small>${c.t} valores · <span style="color:var(--buy)">${c.c} en compra</span></small></button>`).join("")}</div>
+    <div class="mk-grid">${M.map(([tab, ix, ic, n, c]) => `<button class="mk" data-mk="${tab}" data-mkix="${ix || ""}"><span class="ic">${ic}</span><b>${n}</b><div class="mk-vd">${vdHTML(ix ? IDX[ix] ?? c.media : tab === "es" ? IDX.es ?? c.media : c.media, "vd big")}<small>${ix || tab === "es" ? (IDX[ix || "es"] != null ? "hoy" : "media") : "media"}</small></div>
+      <small><span class="up">▲ ${c.sube}</span> · <span class="dn">▼ ${c.baja}</span> · <span style="color:var(--buy)">${c.c} en compra</span></small></button>`).join("")}</div>
     <p class="note" style="text-align:center;margin:14px 0">«En compra» según el escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}. Estimaciones propias: no son recomendaciones de inversión.</p>`;
   document.querySelectorAll("[data-mk]").forEach((b) => b.onclick = () => irA(b.dataset.mk, b.dataset.mkix || (b.dataset.mk === "us" ? "todas" : null)));
   const inp = $("#i-search");
   inp.oninput = () => { const q = norm(inp.value.trim());
     const l = q ? S.val.empresas.filter((e) => norm(e.n).includes(q) || norm(e.t).includes(q)).slice(0, 12) : [];
     $("#i-res").innerHTML = l.map((e) => { const d = diff(e), z = zona(precio(e), e);
-      return `<button class="ditem" data-t="${e.t}"><span class="dot" style="background:${COL[z]}"></span><span class="nm">${esc(e.n)}<small style="display:block;color:var(--mut);font-size:11px">${NOMMK[TABMK[e.mk]]} · ${esc(e.t)}</small></span><span class="pc" style="color:${COL[z]}">${d == null ? "" : pct(d, 0)}</span></button>`; }).join("")
+      return `<button class="ditem" data-t="${e.t}"><span class="dot" style="background:${COL[z]}"></span><span class="nm">${esc(e.n)}<small style="display:block;color:var(--mut);font-size:11px">${NOMMK[TABMK[e.mk]]} · ${esc(e.t)}</small></span><span class="pc" style="color:${COL[z]}">${d == null ? "" : pct(d, 0)}${vdHTML(varDia(e), "vd sm blk")}</span></button>`; }).join("")
       + (q && !l.length ? `<p class="note" style="margin:10px 4px 0">Sin resultados.</p>` : "");
     $("#i-res").querySelectorAll(".ditem").forEach((b) => b.onclick = () => elegir(b.dataset.t, true)); };
 }
@@ -962,7 +975,7 @@ function renderDrawer() {
   let l = (global ? S.val.empresas : mercado()).filter((e) => !q || norm(e.n).includes(q) || norm(e.t).includes(q));
   l.sort(S.sort === "name" ? (a, b) => a.n.localeCompare(b.n) : (a, b) => (diff(a) ?? 1e9) - (diff(b) ?? 1e9));
   $("#d-list").innerHTML = l.map((e) => { const d = diff(e), z = zona(precio(e), e);
-    return `<button class="ditem ${e.t === S.sel[S.tab] ? "on" : ""}" data-t="${e.t}"><span class="dot" style="background:${COL[z]}"></span><span class="nm">${esc(e.n)}${global ? `<small style="display:block;color:var(--mut);font-size:11px">${NOMMK[TABMK[e.mk]]} · ${esc(e.t)}</small>` : ""}</span><span class="pc" style="color:${COL[z]}">${d == null ? "" : pct(d, 0)}</span></button>`; }).join("");
+    return `<button class="ditem ${e.t === S.sel[S.tab] ? "on" : ""}" data-t="${e.t}"><span class="dot" style="background:${COL[z]}"></span><span class="nm">${esc(e.n)}${global ? `<small style="display:block;color:var(--mut);font-size:11px">${NOMMK[TABMK[e.mk]]} · ${esc(e.t)}</small>` : ""}</span><span class="pc" style="color:${COL[z]}">${d == null ? "" : pct(d, 0)}${vdHTML(varDia(e), "vd sm blk")}</span></button>`; }).join("");
   document.querySelectorAll(".ditem").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
 }
 const abrirDrawer = () => { renderDrawer(); $("#drawer").classList.add("on"); $("#scrim").classList.add("on"); };

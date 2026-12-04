@@ -210,7 +210,7 @@ for (const [t, s] of Object.entries(series)) {
   let sig = null;
   if (c.length > 60) { const r = []; for (let i = Math.max(1, c.length - 252); i < c.length; i++) r.push(Math.log(c[i] / c[i - 1]));
     const mu = r.reduce((a, b) => a + b, 0) / r.length; sig = Math.sqrt(r.reduce((a, b) => a + (b - mu) ** 2, 0) / (r.length - 1)) * Math.sqrt(126); }
-  resumen[t] = { p: c[c.length - 1], f: s[s.length - 1][0], m50: media(c, 50) && r3(media(c, 50)), m200: media(c, 200) && r3(media(c, 200)),
+  resumen[t] = { p: c[c.length - 1], p1: c.length > 1 ? c[c.length - 2] : null, f: s[s.length - 1][0], m50: media(c, 50) && r3(media(c, 50)), m200: media(c, 200) && r3(media(c, 200)),
     rsi: rsi && Math.round(rsi * 10) / 10, sig: sig && Math.round(sig * 1e4) / 1e4 };
   await writeFile(`data/s/${t}.json`, JSON.stringify(s));
 }

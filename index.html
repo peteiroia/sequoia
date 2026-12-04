@@ -92,6 +92,7 @@ button{cursor:pointer}
 .stat .l{font-size:12px;color:var(--mut)}
 [data-i]{cursor:pointer}
 .ii{font-size:12px;opacity:.6;font-weight:400}
+.fuente p{line-height:1.5;margin:6px 0;color:var(--text);font-size:14px}
 .stat{position:relative}.stat .l{padding-right:16px}.stat .ii{position:absolute;top:10px;right:11px}
 .stat .v{font-size:19px;font-weight:700;margin-top:2px}
 .note{font-size:13px;color:var(--mut);line-height:1.45;margin-top:12px}
@@ -433,7 +434,7 @@ function renderMercado() {
         <div><div class="hero-name">${esc(e.n)}</div><div class="hero-sec">${esc(e.sec)}${e.mk === "MP" ? "" : " · " + esc(e.t)}${f ? " · cierre " + f.split("-").reverse().join("/") : ""}</div></div>
         <span class="badge ${z}"${ref(e).na ? ' style="opacity:.5"' : ""}>${ref(e).na ? "Sin valoración" : TXT[z]}</span>
       </div>
-      <div class="hero-nums">
+      <div class="hero-nums" data-i="precio">
         <div class="price num${p != null && money(p, e.cur).length > 10 ? " long" : ""}">${p == null ? "—" : money(p, e.cur).replace(/ (\S+)$/, "<small> $1</small>")}</div>
         <div class="delta"><div class="v num ${d < 0 ? "pos" : "neg"}">${d == null ? "—" : pct(d, 0)}</div><div class="l">${d == null ? (ref(e).na ? "sin valoración en este escenario" : "") : d < 0 ? "por debajo de su valor" : "por encima de su valor"}</div></div>
       </div>
@@ -508,16 +509,41 @@ function mezclaHTML() {
 }
 function escenariosHTML(e) {
   const p = precio(e);
-  return `<div class="card"><b>Los 6 escenarios</b>
+  return `<div class="card"><b>Los 6 escenarios</b> <span class="hero-sec">· ⓘ = en qué se basa</span>
     <div class="esc-list">${ESC.map((x) => { const r = ref(e, x.w), tv = tec(e).vt;
       const sin = (x.w > 0 && !tv) || r.na, d = p == null || sin ? null : (p / r.v - 1) * 100, z = p == null || sin ? "justo" : p < r.buy ? "compra" : p > r.sell ? "venta" : "justo";
       return `<button class="esc-row ${x.w === S.w ? "on" : ""}" data-w="${x.w}">
         <span class="dot" style="background:${sin ? "var(--dim)" : COL[z]}"></span>
-        <span class="nm"><b>${x.n}</b><small>${x.w === -1 ? (r.na ? (e.mk === "MP" ? "no aplica a materias primas" : "sin datos todavía") : "objetivo medio" + (r.an.n ? " · " + r.an.n + " analistas" : "")) : x.d}</small></span>
+        <span class="nm"><b>${x.n} <span class="ii" data-ie="${x.w}" style="padding:4px">ⓘ</span></b><small>${x.w === -1 ? (r.na ? (e.mk === "MP" ? "no aplica a materias primas" : "sin datos todavía") : "objetivo medio" + (r.an.n ? " · " + r.an.n + " analistas" : "")) : x.d}</small></span>
         <span class="num" style="text-align:right"><b>${sin ? "—" : money(r.v, e.cur)}</b><small style="display:block;color:${sin ? "var(--dim)" : COL[z]}">${d == null ? "sin datos" : pct(d, 0)}</small></span>
       </button>`; }).join("")}</div></div>`;
 }
-function bindMezcla() { document.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => { S.w = +b.dataset.w; store.set("sq-w", S.w); if (AVISOS_ON && store.get("sq-avisos", false)) activarAvisos(true); render(); }); }
+// En qué se basa cada escenario y de dónde salen los datos
+function fuente(e, w) {
+  if (!e) return;
+  const pc = (x) => nf(x * 100, 1) + "%", pf = (x) => nf(x * 100, 0) + "%";
+  const manual = !e.auto;
+  const srcF = e.mk === "MP" ? "Estimación propia a partir de las curvas de costes del sector (World Gold Council, S&P Global Market Intelligence, Cameco y bancos de inversión), revisada el 4-dic-2026."
+    : manual ? "Resultados publicados por la empresa y datos de mercado (companiesmarketcap.com, Bolsamanía, Yahoo Finance), revisados a mano el 4-dic-2026. La historia se escala con el beneficio neto trimestral y anual de Yahoo Finance."
+    : "Yahoo Finance: beneficio neto de los últimos 12 meses y beneficio previsto por los analistas. Se recalcula sola cada día con los parámetros del sector.";
+  const fund = e.fv == null ? `<p>Sin beneficios positivos: no hay valor fundamental para esta empresa.</p>` : e.mk === "MP"
+    ? `<p><b>Método:</b> precio de equilibrio a largo plazo (coste del productor marginal + incentivo para nueva oferta).</p><p><b>Base:</b> ${esc(e.base)}.</p><p><b>Margen:</b> ±${pf(e.m)} · <b>Riesgo:</b> ${esc(e.risk)} · <b>Fiabilidad:</b> ${esc(e.conf)}.</p>`
+    : `<p><b>Método:</b> dinero que puede repartir al accionista (beneficio × (1 − crecimiento ÷ rentabilidad)), 5 años creciendo, 5 de transición y valor terminal, descontado al coste de capital.</p>
+       <p><b>Base:</b> ${esc(e.base)}.</p><p><b>Supuestos:</b> crecimiento ${pc(e.g)} · coste de capital ${pc(e.r)} · margen ±${pf(e.m)}.</p><p><b>Riesgo:</b> ${esc(e.risk)} · <b>Fiabilidad:</b> ${esc(e.conf)}.</p>`;
+  const tecn = `<p><b>Método:</b> media de las medias móviles de 50 y 200 sesiones (nivel al que suele volver el precio).</p>`;
+  const x = ESC.find((k) => k.w === w) || ESC[0];
+  let body;
+  if (w === -1) { const a = S.an[e.t];
+    body = a ? `<p><b>Método:</b> precio objetivo medio de los analistas que siguen el valor.</p><p><b>Datos:</b> ${a.n || "—"} analistas · objetivo medio ${money(a.m, e.cur)}${a.lo ? " · mínimo " + money(a.lo, e.cur) : ""}${a.hi ? " · máximo " + money(a.hi, e.cur) : ""}.</p><p><b>Fuente:</b> Yahoo Finance (consenso de analistas), actualizado cada día al cierre.</p>`
+      : `<p>${e.mk === "MP" ? "Los analistas no publican precio objetivo de materias primas." : "Todavía no hay precio objetivo de analistas para este valor."}</p>`; }
+  else if (w === 0) body = fund + `<p><b>Fuentes:</b> ${srcF}</p>`;
+  else if (w === 100) body = tecn + `<p><b>Fuente:</b> cierres diarios de Yahoo Finance de los últimos 5 años.</p>`;
+  else body = `<p><b>Mezcla:</b> ${100 - w}% valor fundamental + ${w}% valor técnico.</p><p style="margin-top:10px"><b>Parte fundamental</b></p>${fund}<p style="margin-top:10px"><b>Parte técnica</b></p>${tecn}<p><b>Fuentes:</b> ${srcF} Cotizaciones: Yahoo Finance.</p>`;
+  $("#sheet-body").innerHTML = `<h3>${x.n} · ${esc(e.n)}</h3><div class="fuente">${body}</div><button class="btn full" id="b-ok" style="margin-top:16px">Entendido</button>`;
+  $("#b-ok").onclick = cerrarSheet; abrirSheet();
+}
+function bindMezcla() { document.querySelectorAll("[data-w]").forEach((b) => b.onclick = (ev) => {
+  const ie = ev.target.closest && ev.target.closest("[data-ie]"); if (ie) return fuente(emp(S.sel[S.tab]), +ie.dataset.ie); S.w = +b.dataset.w; store.set("sq-w", S.w); if (AVISOS_ON && store.get("sq-avisos", false)) activarAvisos(true); render(); }); }
 function gauge(e, p) {
   // escala: de pesimista*0.85 a optimista*1.15 (incluye siempre el precio)
   const rf = ref(e);
@@ -943,6 +969,7 @@ const AYUDA = {
   tec: ["Valor técnico", "Media de las medias de 50 y 200 sesiones: el nivel al que suele volver el precio. Solo mira la cotización, no el negocio."],
   tend: ["Tendencia", "▲ Alcista: precio y media de 50 por encima de la de 200. ▼ Bajista: ambos por debajo. ◆ Lateral: señales mixtas."],
   rsi: ["RSI (14)", "Fuerza de las subidas frente a las bajadas en 14 sesiones, de 0 a 100. Más de 70: sobrecompra (subió muy deprisa). Menos de 30: sobreventa (cayó muy deprisa). Entre 30 y 70: neutral."],
+  precio: ["Cotización", "Último cierre diario del mercado, descargado de Yahoo Finance tras el cierre (Madrid 17:35, Nueva York 22:00 hora española). El % compara el precio con el valor de referencia del escenario elegido."],
   prev: ["Previsión de valor", "Tres valores para el escenario elegido. Pesimista: menos crecimiento y más riesgo. Medio: el valor de referencia. Optimista: más crecimiento y menos riesgo. En la parte técnica, ± una desviación típica a 6 meses; en Analistas, su objetivo más bajo, medio y más alto."],
 };
 document.addEventListener("click", (ev) => { const el = ev.target.closest && ev.target.closest("[data-i]"); if (!el || !AYUDA[el.dataset.i]) return;

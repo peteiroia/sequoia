@@ -255,7 +255,7 @@ button{cursor:pointer}
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer">
   <h3 id="d-title">IBEX 35</h3>
-  <input class="search" id="d-search" placeholder="Buscar empresa" autocomplete="off">
+  <input class="search" id="d-search" placeholder="Buscar en todos los mercados" autocomplete="off">
   <div class="sorts"><button data-sort="diff" class="on">Más baratas</button><button data-sort="name">A–Z</button></div>
   <div class="dlist" id="d-list"></div>
 </aside>
@@ -402,7 +402,7 @@ async function cargar() {
 function render() {
   document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
   $("#fab").hidden = S.tab !== "cartera";
-  $("#b-menu").style.visibility = enMercado() ? "visible" : "hidden";
+  $("#b-menu").style.visibility = "visible";
   S.mon = MON[S.monT[S.tab]] ? S.monT[S.tab] : "EUR";
   $("#b-mon").textContent = MON[S.mon].s;
   document.body.classList.toggle("priv", S.priv);
@@ -720,14 +720,16 @@ function dibujar(e) {
 }
 
 // ---------- cajón lateral ----------
+const norm = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function renderDrawer() {
-  if (!enMercado()) return;
-  $("#d-title").textContent = S.tab === "us" && S.ix !== "todas" ? IXN[S.ix] : NOMMK[S.tab];
-  const q = $("#d-search").value.trim().toLowerCase();
-  let l = mercado().filter((e) => !q || e.n.toLowerCase().includes(q) || e.t.toLowerCase().includes(q));
+  const q = norm($("#d-search").value.trim());
+  // con texto: busca en todos los mercados; sin texto: la lista de la pestaña (o todas fuera de los mercados)
+  const global = !!q || !enMercado();
+  $("#d-title").textContent = q ? "Buscar en todo" : !enMercado() ? "Todas las empresas" : S.tab === "us" && S.ix !== "todas" ? IXN[S.ix] : NOMMK[S.tab];
+  let l = (global ? S.val.empresas : mercado()).filter((e) => !q || norm(e.n).includes(q) || norm(e.t).includes(q));
   l.sort(S.sort === "name" ? (a, b) => a.n.localeCompare(b.n) : (a, b) => (diff(a) ?? 1e9) - (diff(b) ?? 1e9));
   $("#d-list").innerHTML = l.map((e) => { const d = diff(e), z = zona(precio(e), e);
-    return `<button class="ditem ${e.t === S.sel[S.tab] ? "on" : ""}" data-t="${e.t}"><span class="dot" style="background:${COL[z]}"></span><span class="nm">${esc(e.n)}</span><span class="pc" style="color:${COL[z]}">${d == null ? "" : pct(d, 0)}</span></button>`; }).join("");
+    return `<button class="ditem ${e.t === S.sel[S.tab] ? "on" : ""}" data-t="${e.t}"><span class="dot" style="background:${COL[z]}"></span><span class="nm">${esc(e.n)}${global ? `<small style="display:block;color:var(--mut);font-size:11px">${NOMMK[TABMK[e.mk]]} · ${esc(e.t)}</small>` : ""}</span><span class="pc" style="color:${COL[z]}">${d == null ? "" : pct(d, 0)}</span></button>`; }).join("");
   document.querySelectorAll(".ditem").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
 }
 const abrirDrawer = () => { renderDrawer(); $("#drawer").classList.add("on"); $("#scrim").classList.add("on"); };
@@ -963,7 +965,7 @@ document.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { S.so
 let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => enMercado() && renderMercado(), 150); });
 // deslizar desde el borde izquierdo abre la lista
 let ex = null; document.addEventListener("touchstart", (e) => { ex = e.touches[0].clientX < 18 ? e.touches[0].clientX : null; }, { passive: true });
-document.addEventListener("touchmove", (e) => { if (ex != null && e.touches[0].clientX - ex > 50 && enMercado()) { ex = null; abrirDrawer(); } }, { passive: true });
+document.addEventListener("touchmove", (e) => { if (ex != null && e.touches[0].clientX - ex > 50) { ex = null; abrirDrawer(); } }, { passive: true });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 cargar().catch(() => { $("#view").innerHTML = `<div class="card empty">No se han podido cargar los datos. Comprueba la conexión.</div>`; });

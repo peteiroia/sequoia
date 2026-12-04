@@ -258,7 +258,7 @@ const ESC = [
 const MKT = { es: "ES", us: "US", mp: "MP" }, TABMK = { ES: "es", US: "us", MP: "mp" };
 const NOMMK = { es: "🇪🇸 IBEX 35", us: "🇺🇸 EE. UU.", mp: "🪙 Materias primas" };
 const enMercado = () => S.tab in MKT;
-const MON = { EUR: { s: "€", n: "Euro" }, USD: { s: "$", n: "Dólar" }, XAU: { s: "oz", n: "Oro", l: "onzas de oro" }, BTC: { s: "₿", n: "Bitcoin" } };
+const MON = { EUR: { s: "€", n: "Euro" }, USD: { s: "$", n: "Dólar" } };
 const AVISOS_ON = false; // avisos desactivados por ahora
 const RANGES = { "1S": 5, "1M": 22, "1A": 252, "2A": 504, "3A": 756, "5A": 1260 };
 const COL = { compra: "#22d3a6", venta: "#ff5a6e", justo: "#ffb547" };
@@ -300,9 +300,16 @@ function precio(e) { const s = serie(e.t); return s.length ? s[s.length - 1][1] 
 function fechaP(e) { const s = serie(e.t); return s.length ? s[s.length - 1][0] : null; }
 // ---------- análisis técnico ----------
 const TC = {};
+// Valor fundamental a lo largo del tiempo (trimestral hacia atrás, semanal desde la valoración)
+function fvAt(e, d) { const h = S.hist?.[e.t]; if (!h || !h.length) return e.fv; if (!d) return h[h.length - 1][1];
+  if (d < h[0][0]) return h[0][1]; let lo = 0, hi = h.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (h[m][0] <= d) lo = m; else hi = m - 1; } return h[lo][1]; }
+const fvA = (e) => fvAt(e, null);
 function tec(e) {
   if (TC[e.t]) return TC[e.t];
   const s = serie(e.t).map((x) => x[1]);
+  const cs = [0]; s.forEach((v) => cs.push(cs[cs.length - 1] + v));
+  const smaI = (i, n) => (i >= n - 1 ? (cs[i + 1] - cs[i + 1 - n]) / n : null);
   const sma = (n) => s.length >= n ? s.slice(-n).reduce((a, b) => a + b, 0) / n : null;
   let rsi = null;
   if (s.length > 15) { let g = 0, l = 0;
@@ -315,14 +322,14 @@ function tec(e) {
   const vt = m50 && m200 ? (m50 + m200) / 2 : m50 || null;
   const p = s[s.length - 1];
   const tend = m200 == null ? null : p > m200 && m50 > m200 ? "alcista" : p < m200 && m50 < m200 ? "bajista" : "lateral";
-  return (TC[e.t] = { m50, m200, rsi, vt, tend, sma200: (i) => i >= 199 ? s.slice(i - 199, i + 1).reduce((a, b) => a + b, 0) / 200 : null });
+  return (TC[e.t] = { m50, m200, rsi, vt, tend, sma200: (i) => smaI(i, 200), vtAt: (i) => { const a = smaI(i, 50), b = smaI(i, 200); return a && b ? (a + b) / 2 : a; } });
 }
 // Valor de referencia = mezcla fundamental/técnico según el peso elegido
 function ref(e, peso = S.w) {
   if (peso === -1) { const a = S.an[e.t]; if (!a || !a.m) return { v: NaN, buy: NaN, sell: NaN, w: 0, na: true };
     return { v: a.m, buy: a.m * (1 - e.m), sell: a.m * (1 + e.m), w: 0, an: a }; }
   const t = tec(e), w = t.vt ? peso / 100 : 0;
-  const v = (1 - w) * e.fv + w * (t.vt || e.fv);
+  const f = fvA(e), v = (1 - w) * f + w * (t.vt || f);
   return { v, buy: v * (1 - e.m), sell: v * (1 + e.m), w };
 }
 const zona = (p, e) => { if (p == null) return "justo"; const r = ref(e); if (r.na) return "justo"; return p < r.buy ? "compra" : p > r.sell ? "venta" : "justo"; };
@@ -339,6 +346,7 @@ async function cargar() {
   S.w = store.get("sq-w", 0); if (!ESC.some((x) => x.w === S.w)) S.w = 0;
   S.mon = store.get("sq-mon", "EUR"); if (!MON[S.mon]) S.mon = "EUR";
   try { const a = await fetch("data/analistas.json", { cache: "no-cache" }); if (a.ok) S.an = (await a.json()).datos || {}; } catch {}
+  try { const h = await fetch("data/historial.json", { cache: "no-cache" }); if (h.ok) S.hist = (await h.json()).datos || {}; } catch {}
   const h = location.hash.slice(1).split("/");
   if (["es", "us", "mp", "cartera", "reco"].includes(h[0])) S.tab = h[0];
   if (h[1] && emp(h[1])) S.sel[TABMK[emp(h[1]).mk]] = h[1];
@@ -350,7 +358,7 @@ function render() {
   document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
   $("#fab").hidden = S.tab !== "cartera";
   $("#b-menu").style.visibility = enMercado() ? "visible" : "hidden";
-  $("#b-mon").textContent = MON[S.mon].s === "oz" ? "🥇" : MON[S.mon].s;
+  $("#b-mon").textContent = MON[S.mon].s;
   document.body.classList.toggle("priv", S.priv);
   $("#b-eye").textContent = S.priv ? "🙈" : "👁";
   $("#b-eye").style.visibility = S.tab === "cartera" ? "visible" : "hidden";
@@ -388,7 +396,7 @@ function renderMercado() {
     <div class="card">
       <div class="ranges">${Object.keys(RANGES).map((k) => `<button data-r="${k}" class="${k === S.range ? "on" : ""}">${k}</button>`).join("")}</div>
       <div class="chart" id="chart"><canvas id="cv"></canvas><div class="tip num" id="tip"></div></div>
-      <div class="hint">Desliza el dedo para moverte en el tiempo · toca para ver el precio</div>
+      <div class="hint">Desliza el dedo para moverte en el tiempo · toca para ver el precio · las franjas siguen el valor de cada fecha</div>
       <div class="legend"><span><i style="background:rgba(255,90,110,.35)"></i>Venta</span><span><i style="background:rgba(255,181,71,.35)"></i>Valor justo</span><span><i style="background:rgba(34,211,166,.35)"></i>Compra</span><span><i style="background:#fff;height:2px"></i>Valor de referencia</span>${S.w > 0 ? '<span><i style="background:rgba(125,170,255,.9);height:2px"></i>Media 200 sesiones</span>' : ""}</div>
     </div>
     <div class="card">
@@ -397,7 +405,7 @@ function renderMercado() {
         <div class="stat"><div class="l">Margen de seguridad</div><div class="v num">±${nf(e.m * 100, 0)}%</div></div>
         <div class="stat"><div class="l" style="color:var(--buy)">Compra por debajo de</div><div class="v num">${money(ref(e).buy, e.cur)}</div></div>
         <div class="stat"><div class="l" style="color:var(--sell)">Venta por encima de</div><div class="v num">${money(ref(e).sell, e.cur)}</div></div>
-        <div class="stat"><div class="l">Valor fundamental</div><div class="v num">${money(e.fv, e.cur)}</div></div>
+        <div class="stat"><div class="l">Valor fundamental</div><div class="v num">${money(fvA(e), e.cur)}</div></div>
         <div class="stat"><div class="l">Valor técnico</div><div class="v num">${tec(e).vt ? money(tec(e).vt, e.cur) : "—"}</div></div>
         <div class="stat"><div class="l">Tendencia</div><div class="v" style="color:${{ alcista: "var(--buy)", bajista: "var(--sell)", lateral: "var(--fair)" }[tec(e).tend] || "var(--mut)"}">${tec(e).tend ? { alcista: "▲ Alcista", bajista: "▼ Bajista", lateral: "◆ Lateral" }[tec(e).tend] : "—"}</div></div>
         <div class="stat"><div class="l">RSI (14)</div><div class="v num" style="color:${tec(e).rsi > 70 ? "var(--sell)" : tec(e).rsi < 30 ? "var(--buy)" : "var(--text)"}">${tec(e).rsi == null ? "—" : nf(tec(e).rsi, 0) + (tec(e).rsi > 70 ? " · sobrecompra" : tec(e).rsi < 30 ? " · sobreventa" : "")}</div></div>
@@ -544,20 +552,30 @@ function dibujar(e) {
   const ps = pts.map((x) => x[1]);
   const r0 = ref(e), T7 = tec(e), na = !!r0.na;
   const rf = { v: r0.v * kNow, buy: r0.buy * kNow, sell: r0.sell * kNow };
-  let lo = na ? Math.min(...ps) : Math.min(...ps, rf.buy * 0.92), hi = na ? Math.max(...ps) : Math.max(...ps, rf.sell * 1.05);
+  // referencia de cada día: valor fundamental de esa fecha mezclado con el técnico de ese día
+  const rv = pts.map(([d], i) => { const k = kf(e.cur, d) ?? kNow;
+    if (S.w === -1) return rf;
+    const f = fvAt(e, d), vt = T7.vtAt(i0 + i), w = vt ? S.w / 100 : 0, v = ((1 - w) * f + w * (vt || f)) * k;
+    return { v, buy: v * (1 - e.m), sell: v * (1 + e.m) }; });
+  let lo = na ? Math.min(...ps) : Math.min(...ps, ...rv.map((r) => r.buy * 0.95)), hi = na ? Math.max(...ps) : Math.max(...ps, ...rv.map((r) => r.sell * 1.03));
   const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
   const L = 8, R = 8, T = 34, B = 24;
   const X = (i) => L + (i / Math.max(1, pts.length - 1)) * (W - L - R);
   const Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   // franjas
-  const band = (a, b, col) => { const y1 = Y(Math.min(b, hi)), y2 = Y(Math.max(a, lo)); if (y2 > y1) { c.fillStyle = col; c.fillRect(0, y1, W, y2 - y1); } };
-  if (!na) { band(lo, rf.buy, "rgba(34,211,166,.13)"); band(rf.buy, rf.sell, "rgba(255,181,71,.12)"); band(rf.sell, hi, "rgba(255,90,110,.12)"); }
+  const band = (fa, fb, col) => { c.beginPath();
+    rv.forEach((r, i) => { const y = Y(Math.min(hi, Math.max(lo, fb(r)))); i ? c.lineTo(X(i), y) : c.moveTo(X(i), y); });
+    for (let i = rv.length - 1; i >= 0; i--) c.lineTo(X(i), Y(Math.min(hi, Math.max(lo, fa(rv[i])))));
+    c.closePath(); c.fillStyle = col; c.fill(); };
+  if (!na) { band(() => lo, (r) => r.buy, "rgba(34,211,166,.13)"); band((r) => r.buy, (r) => r.sell, "rgba(255,181,71,.12)"); band((r) => r.sell, () => hi, "rgba(255,90,110,.12)"); }
   // líneas de umbral
-  const hl = (v, col, dash, txt) => { if (na || v < lo || v > hi) return; const y = Y(v); c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash(dash); c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); c.setLineDash([]);
-    c.font = "700 11px -apple-system"; c.fillStyle = col; c.textAlign = "left"; c.fillText(txt, 8, y - 5); };
-  hl(rf.sell, "rgba(255,90,110,.7)", [3, 4], "VENTA " + num(r0.sell, e.cur));
-  hl(rf.v, "rgba(255,255,255,.85)", [7, 5], "VALOR " + num(r0.v, e.cur));
-  hl(rf.buy, "rgba(34,211,166,.8)", [3, 4], "COMPRA " + num(r0.buy, e.cur));
+  const hl = (key, col, dash, txt) => { if (na) return; c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash(dash); c.beginPath();
+    rv.forEach((r, i) => { const y = Y(r[key]); i ? c.lineTo(X(i), y) : c.moveTo(X(i), y); }); c.stroke(); c.setLineDash([]);
+    const y0 = Y(rv[0][key]); if (y0 < T - 4 || y0 > H - B) return;
+    c.font = "700 11px -apple-system"; c.fillStyle = col; c.textAlign = "left"; c.fillText(txt, 8, y0 - 5); };
+  hl("sell", "rgba(255,90,110,.7)", [3, 4], "VENTA " + num(r0.sell, e.cur));
+  hl("v", "rgba(255,255,255,.85)", [7, 5], "VALOR " + num(r0.v, e.cur));
+  hl("buy", "rgba(34,211,166,.8)", [3, 4], "COMPRA " + num(r0.buy, e.cur));
   // media móvil de 200 sesiones (técnico)
   if (S.w > 0) { c.beginPath(); let st = false;
     for (let i = 0; i < pts.length; i++) { const m0 = T7.sma200(i0 + i); if (m0 == null) continue; const y = Y(m0 * (kf(e.cur, pts[i][0]) ?? kNow)); st ? c.lineTo(X(i), y) : c.moveTo(X(i), y); st = true; }
@@ -582,7 +600,7 @@ function dibujar(e) {
   let sx = null, sp = 0, moved = false;
   const show = (x) => {
     const i = Math.max(0, Math.min(pts.length - 1, Math.round(((x - L) / (W - L - R)) * (pts.length - 1))));
-    const [d, v] = pts[i]; const dd = (v / rf.v - 1) * 100;
+    const [d, v] = pts[i]; const dd = (v / rv[i].v - 1) * 100;
     tip.innerHTML = `${nf(v, decs(v))} ${MON[monDe(e.cur)].s} ${na ? "" : `<span style="color:${dd < 0 ? "var(--buy)" : "var(--sell)"}">${pct(dd, 0)}</span>`}<br><span style="color:var(--mut);font-weight:600">${d.split("-").reverse().join("/")}</span>`;
     tip.style.left = Math.max(60, Math.min(W - 60, X(i))) + "px"; tip.style.opacity = 1;
   };
@@ -790,13 +808,13 @@ function info() {
   $("#sheet-body").innerHTML = `<div class="info">
     <h3>Cómo funciona</h3>
     <p><b>Valor fundamental.</b> Para cada empresa estimo el dinero que podría repartir al accionista: beneficio × (1 − crecimiento ÷ rentabilidad sobre fondos propios). Proyecto 5 años de crecimiento, otros 5 convergiendo al largo plazo y un valor terminal, todo descontado al coste de capital de cada empresa. En Telefónica, Ferrovial, Cellnex, Colonial y Merlin uso directamente la caja; en SpaceX y Anthropic, que aún no tienen beneficios estables, parto de sus ingresos y de un margen a largo plazo.</p>
-    <p><b>Franjas.</b> Naranja: valor justo (valor ± margen de seguridad: 20% en negocios estables, 25% en bancos e infraestructuras, 35% en cíclicas o muy endeudadas). Verde por debajo: zona teórica de compra. Rojo por encima: zona teórica de venta. La línea blanca es el valor fundamental <b>actual</b>; en los años pasados del gráfico sirve como referencia, no es el valor que tenía entonces.</p>
+    <p><b>Franjas.</b> Naranja: valor justo (valor ± margen de seguridad: 20% en negocios estables, 25% en bancos e infraestructuras, 35% en cíclicas o muy endeudadas). Verde por debajo: zona teórica de compra. Rojo por encima: zona teórica de venta. Las franjas se mueven con el tiempo: el valor fundamental de cada fecha se recalcula con el beneficio que se conocía entonces (trimestral hacia atrás y cada semana desde ahora), y la parte técnica con las medias de cada día.</p>
     <p><b>Cinco escenarios.</b> Fundamental (100% fundamental), Largo plazo (85% fundamental + 15% técnico), Medio plazo (70% + 30%), Corto plazo (60% + 40%) y Técnico (100% técnico). El valor técnico es la media de las medias móviles de 50 y 200 sesiones, el nivel al que el precio tiende a volver. Las franjas se calculan sobre el valor de cada escenario. La tendencia y el RSI de 14 sesiones son orientativos y no entran en el cálculo.</p>
     <p><b>Fiabilidad.</b> Cada valor indica si el modelo es fiable (alta), aproximado (media) o poco adecuado para ese negocio (baja). Pequeños cambios en las hipótesis mueven el valor un 20–30%.</p>
     <p><b>Datos.</b> Valoraciones del ${f}. Cotizaciones de cierre actualizadas cada día laborable tras el cierre (Madrid 17:35, Nueva York 22:00 hora española). Última actualización: ${act}.</p>
     <p><b>Analistas.</b> Sexto escenario: el precio objetivo medio de los analistas (Yahoo Finance), con las mismas franjas que el valor fundamental. Sirve para comparar; el resto de escenarios no lo usa.</p>
     <p><b>Materias primas.</b> No reparten dinero, así que su valor de referencia es el precio de equilibrio a largo plazo: lo que cuesta producir la última unidad necesaria más la prima para que se abran minas o pozos nuevos. En el oro y la plata pesa mucho su papel de refugio, por eso su fiabilidad es baja.</p>
-    <p><b>Moneda.</b> Con el botón de arriba ves todo en euros (por defecto), dólares, onzas de oro o bitcoins. El gráfico convierte cada día a su cambio. Las zonas no cambian, porque son proporciones.</p>
+    <p><b>Moneda.</b> Con el botón de arriba ves todo en euros (por defecto) o en dólares. El gráfico convierte cada día a su cambio. Las zonas no cambian, porque son proporciones.</p>
     <p><b>Mi cartera.</b> Protegida con un PIN de 4 dígitos. Se guarda solo en el móvil donde la creas: si compartes la app, cada persona tiene la suya y nadie ve la de otro.</p>
     <p><b>Aviso importante.</b> Sequoia la ha creado Claude, la IA de Anthropic, y Anthropic es una de las empresas analizadas: tenlo en cuenta al leer su valoración, hecha con el mismo método que las demás. Nada de esto es asesoramiento financiero.</p>
     <button class="btn full" id="b-close">Cerrar</button></div>`;
@@ -818,8 +836,8 @@ $("#b-mon").onclick = () => {
   const u = (k) => { const e = S.val.empresas.find((x) => x.t === "SAN") || S.val.empresas[0]; return k; };
   $("#sheet-body").innerHTML = `<h3>Ver precios en</h3>
     <p class="hero-sec" style="margin:-6px 0 14px">Todas las cotizaciones, valores y gráficos se pasan a la moneda elegida, cada día a su cambio.</p>
-    <div class="mon-opts">${Object.entries(MON).map(([k, m]) => `<button data-mon="${k}" class="${k === S.mon ? "on" : ""}"><b>${k === "XAU" ? "🥇" : m.s} ${m.n}</b><small>${{ EUR: "Por defecto", USD: "Dólar estadounidense", XAU: "En onzas de oro", BTC: "En bitcoins" }[k]}</small></button>`).join("")}</div>
-    <p class="note" style="margin-top:14px">En oro o bitcoin las zonas no cambian (son proporciones), pero el gráfico muestra cuánto oro o bitcoin vale cada acción.</p>`;
+    <div class="mon-opts">${Object.entries(MON).map(([k, m]) => `<button data-mon="${k}" class="${k === S.mon ? "on" : ""}"><b>${m.s} ${m.n}</b><small>${{ EUR: "Por defecto", USD: "Dólar estadounidense" }[k]}</small></button>`).join("")}</div>
+`;
   $("#sheet-body").querySelectorAll("[data-mon]").forEach((b) => b.onclick = () => { S.mon = b.dataset.mon; store.set("sq-mon", S.mon); cerrarSheet(); render(); });
   abrirSheet();
 };

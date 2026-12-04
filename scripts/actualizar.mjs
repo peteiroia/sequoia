@@ -50,10 +50,9 @@ let eurusd = null;
 let previoFx = {};
 try { previoFx = JSON.parse(await readFile("data/precios.json", "utf8")).fx || {}; } catch {}
 const fxs = {};
-for (const [k, sym] of [["EURUSD", "EURUSD=X"], ["BTC", "BTC-USD"]]) {
+for (const [k, sym] of [["EURUSD", "EURUSD=X"]]) {
   try { fxs[k] = await yahoo(sym); } catch (err) { fallos.push(`${k}: ${err.message}`); if (previoFx[k]) fxs[k] = previoFx[k]; }
 }
-if (series.ORO) fxs.XAU = series.ORO; else if (previoFx.XAU) fxs.XAU = previoFx.XAU;
 if (fxs.EURUSD) eurusd = fxs.EURUSD[fxs.EURUSD.length - 1][1];
 
 // Precio objetivo medio de los analistas (Yahoo Finance). Si falla, se conserva el último conocido.
@@ -65,6 +64,49 @@ try {
   const ck = (r0.headers.getSetCookie ? r0.headers.getSetCookie() : [r0.headers.get("set-cookie") || ""]).map((c) => c.split(";")[0]).filter(Boolean).join("; ");
   const crumb = await (await fetch("https://query2.finance.yahoo.com/v1/test/getcrumb", { headers: { ...UA, cookie: ck } })).text();
   if (!crumb || crumb.length > 40 || /</.test(crumb)) throw new Error("sin crumb");
+  // Historia del valor fundamental: el valor de la última valoración se escala con el beneficio neto de los últimos
+  // 12 meses que se conocía en cada fecha (trimestral hacia atrás; cada semana desde la valoración en adelante).
+  let historial = {};
+  try { historial = JSON.parse(await readFile("data/historial.json", "utf8")).datos || {}; } catch {}
+  const base = val.fecha_valoracion, hoy = new Date().toISOString().slice(0, 10);
+  const sumaDias = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+  const fechas = [];
+  for (let y = +hoy.slice(0, 4) - 5; y <= +hoy.slice(0, 4); y++) for (const md of ["03-31", "06-30", "09-30", "12-31"]) { const d = `${y}-${md}`; if (d < base && d >= sumaDias(hoy, -1830)) fechas.push(d); }
+  for (let d = base; d <= hoy; d = sumaDias(d, 7)) fechas.push(d);
+  if (fechas[fechas.length - 1] !== hoy) fechas.push(hoy);
+  let hOk = 0;
+  for (const e of val.empresas) {
+    if (e.mk === "MP") continue;
+    try {
+      const p2 = Math.floor(Date.now() / 1000), p1 = p2 - 7 * 365 * 86400;
+      const tipos = ["quarterlyNetIncomeCommonStockholders", "annualNetIncomeCommonStockholders", "quarterlyNetIncome", "annualNetIncome"];
+      const r = await fetch(`https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(e.y)}?type=${tipos.join(",")}&period1=${p1}&period2=${p2}&crumb=${encodeURIComponent(crumb)}`, { headers: { ...UA, cookie: ck } });
+      const res = (await r.json())?.timeseries?.result || [];
+      const get = (k) => (res.find((x) => x?.meta?.type?.[0] === k)?.[k] || []).filter((x) => x && x.reportedValue && isFinite(x.reportedValue.raw)).map((x) => [x.asOfDate, x.reportedValue.raw]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+      let q = get(tipos[0]); if (q.length < 4) q = get(tipos[2]);
+      let a = get(tipos[1]); if (a.length < 2) a = get(tipos[3]);
+      // beneficio de 12 meses conocido en la fecha d (se publica ~45 días después del cierre del periodo)
+      const ttm = (d) => {
+        const qq = q.filter(([f]) => sumaDias(f, 45) <= d);
+        if (qq.length >= 4) { const u = qq.slice(-4); if (Date.parse(u[3][0]) - Date.parse(u[0][0]) < 300 * 864e5) return u.reduce((s, x) => s + x[1], 0); }
+        const aa = a.filter(([f]) => sumaDias(f, 60) <= d); return aa.length ? aa[aa.length - 1][1] : null;
+      };
+      const b0 = ttm(base);
+      if (!(b0 > 0)) throw new Error("sin base");
+      const pts = [];
+      for (const d of fechas) {
+        const v = ttm(d); if (v == null) continue;
+        const ratio = Math.min(1.8, Math.max(0.4, v / b0));
+        const fv = Math.round(e.fv * ratio * 1000) / 1000;
+        if (!pts.length || Math.abs(pts[pts.length - 1][1] / fv - 1) > 0.001) pts.push([d, fv]);
+      }
+      if (pts.length) { historial[e.t] = pts; hOk++; }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  await writeFile("data/historial.json", JSON.stringify({ actualizado: new Date().toISOString(), base, nuevos: hOk, datos: historial }));
+  console.log(`Historial del valor: ${hOk} empresas`);
+
   for (const e of val.empresas) {
     if (e.mk === "MP") continue;
     try {

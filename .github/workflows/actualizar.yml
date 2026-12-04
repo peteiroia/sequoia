@@ -35,7 +35,7 @@ jobs:
         run: |
           git config user.name "sequoia-bot"
           git config user.email "sequoia-bot@users.noreply.github.com"
-          git add data/precios.json data/senales.json data/analistas.json
+          git add data/precios.json data/senales.json data/analistas.json data/historial.json
           git diff --cached --quiet || git commit -m "Cierres $(date -u +%Y-%m-%d)"
           git push
       # Avisos desactivados por ahora: para activarlos, quitar las líneas "if: false" de los dos pasos siguientes

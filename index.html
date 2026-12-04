@@ -40,9 +40,9 @@ button{cursor:pointer}
 
 /* Resumen */
 .pills{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
-.pill{flex:1;min-width:0;border-radius:18px;padding:12px;background:var(--card);border:1px solid var(--line);text-align:center}
+.pill{color:inherit;font:inherit;flex:1;min-width:0;border-radius:18px;padding:12px;background:var(--card);border:1px solid var(--line);text-align:center}
 .pill .n{font-size:26px;font-weight:700;display:block;line-height:1}
-.pill .l{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.pill .l{white-space:nowrap;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 .pill.buy .n{color:var(--buy)} .pill.sell .n{color:var(--sell)} .pill.fair .n{color:var(--fair)}
 
 /* Tarjeta principal */
@@ -317,9 +317,9 @@ function renderMercado() {
   const f = fechaP(e);
   $("#view").innerHTML = `
     <div class="pills">
-      <div class="pill buy"><span class="n num">${n.compra}</span><span class="l">Compra</span></div>
-      <div class="pill fair"><span class="n num">${n.justo}</span><span class="l">Valor justo</span></div>
-      <div class="pill sell"><span class="n num">${n.venta}</span><span class="l">Venta</span></div>
+      <button class="pill buy" data-z="compra"><span class="n num">${n.compra}</span><span class="l">Compra ›</span></button>
+      <button class="pill fair" data-z="justo"><span class="n num">${n.justo}</span><span class="l">Valor justo ›</span></button>
+      <button class="pill sell" data-z="venta"><span class="n num">${n.venta}</span><span class="l">Venta ›</span></button>
     </div>
     ${mezclaHTML()}
     <div class="card">
@@ -360,6 +360,7 @@ function renderMercado() {
     <p class="note" style="text-align:center;margin:18px 0">Estimaciones propias con un modelo simplificado. No son recomendaciones de inversión.</p>`;
   document.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { S.range = b.dataset.r; S.pan = 0; renderMercado(); });
   document.querySelectorAll(".ritem").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
+  document.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => verZona(b.dataset.z));
   bindMezcla();
   dibujar(e);
   renderDrawer();
@@ -448,6 +449,16 @@ function renderReco() {
     <p class="note" style="text-align:center;margin:18px 0">Las etiquetas de abajo muestran en qué escenarios está también en compra. Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
   document.querySelectorAll(".reco-item").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
   bindMezcla();
+}
+
+function verZona(z) {
+  const nom = { compra: "En zona de compra", justo: "En valor justo", venta: "En zona de venta" }[z];
+  const l = mercado().filter((e) => zona(precio(e), e) === z);
+  $("#sheet-body").innerHTML = `<h3 style="color:${COL[z]}">${nom} · ${l.length}</h3>
+    <p class="hero-sec" style="margin:-8px 0 14px">${S.tab === "us" ? "🇺🇸 EE. UU." : "🇪🇸 IBEX 35"} · escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}</p>
+    <div class="rank">${l.length ? rankHTML(l) : `<div class="card empty">Ninguna empresa en esta zona ahora mismo.</div>`}</div>`;
+  $("#sheet-body").querySelectorAll(".ritem").forEach((b) => b.onclick = () => { cerrarSheet(); elegir(b.dataset.t, true); });
+  abrirSheet();
 }
 
 function elegir(t, scroll) {

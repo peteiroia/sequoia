@@ -144,7 +144,7 @@ button{cursor:pointer}
 .news a span{display:block;margin-top:4px;font-size:11px;color:var(--mut);font-weight:400;letter-spacing:.02em}
 .mk-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mk{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:16px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-align:left}
-.mk .ic{font-size:30px;line-height:1;margin-bottom:6px}
+.mk .ic{font-size:30px;line-height:1}
 .mk b{font-size:17px}.mk small{font-size:12px;color:var(--mut)}
 .mk:active{border-color:var(--gold)}
 #i-res .ditem{margin-top:6px}
@@ -163,6 +163,16 @@ button{cursor:pointer}
 .tabbar button.on em{color:rgba(243,213,138,.9)}
 .aviso-legal{margin:16px 2px 8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--mut);text-align:center}
 .aviso-legal b{color:var(--text)}
+.gi{display:inline-flex;align-items:center;justify-content:center;color:#d4ae5c;vertical-align:-5px;margin-right:6px}
+.gi svg{width:22px;height:22px}
+.mk .ic.gi{width:44px;height:44px;border-radius:14px;border:1px solid rgba(212,174,92,.45);background:rgba(212,174,92,.07);margin:0 0 8px}
+.mk .ic.gi svg{width:26px;height:26px}
+.mk-menu{position:fixed;z-index:25;left:50%;bottom:calc(var(--sb) + 74px);transform:translate(-50%,12px) scale(.96);opacity:0;pointer-events:none;transition:all .2s cubic-bezier(.2,.9,.2,1);
+  width:min(300px,86vw);background:rgba(17,22,31,.98);border:1px solid rgba(212,174,92,.35);border-radius:20px;padding:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.mk-menu.on{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+.mk-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border-radius:14px;font-size:16px;font-weight:600;text-align:left}
+.mk-menu button:active{background:rgba(212,174,92,.12)}
+.mk-menu .gi{width:36px;height:36px;border-radius:11px;border:1px solid rgba(212,174,92,.45);background:rgba(212,174,92,.07);margin:0}
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -295,11 +305,18 @@ button{cursor:pointer}
 
 <nav class="tabbar"><div class="in">
   <button data-tab="inicio" class="on"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4.2l8.5 6.8"/><path d="M5.8 9.4V19.8h12.4V9.4"/><path d="M10 19.8v-5.3h4v5.3"/></svg></i><em>Inicio</em></button>
+  <button data-tab="mercados" id="t-mk"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="M6.5 16V11"/><path d="M10.5 16V7"/><path d="M14.5 16v-6"/><path d="M18.5 16V5"/></svg></i><em>Mercados</em></button>
   <button data-tab="fav"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.55 5.3 5.8.8-4.2 4.05 1 5.75L12 16.8l-5.15 2.7 1-5.75-4.2-4.05 5.8-.8z"/></svg></i><em>Favoritos</em></button>
   <button data-tab="reco"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 8 8.6h2.3L6.8 13.2h3L6.3 17.8h11.4l-3.5-4.6h3l-3.5-4.6H16z"/><path d="M12 17.8v3.2"/></svg></i><em>Oportunidades</em></button>
   <button data-tab="cartera"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.6" rx="2.4"/><path d="M8.8 7.4V5.6c0-.9.7-1.6 1.6-1.6h3.2c.9 0 1.6.7 1.6 1.6v1.8"/><path d="M3.2 12.6h17.6"/></svg></i><em>Mi cartera</em></button>
 </div></nav>
 
+<div class="mk-menu" id="mk-menu" role="menu">
+  <button data-mkm="es"><i class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9 12 4.5 20.5 9"/><path d="M4.5 9h15"/><path d="M6.5 9v8M10 9v8M14 9v8M17.5 9v8"/><path d="M3.5 19.5h17"/><path d="M5 17h14"/></svg></i>IBEX 35</button>
+  <button data-mkm="mp"><i class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19h7.6l-1.6-4.6H5.1z"/><path d="M12.9 19h7.6l-1.6-4.6h-4.4z"/><path d="M8.2 13h7.6l-1.6-4.6H9.8z"/></svg></i>Materias primas</button>
+  <button data-mkm="NDX"><i class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.8"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/></svg></i>Nasdaq 100</button>
+  <button data-mkm="SP"><i class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19.5h17"/><path d="M4.5 15.5 9 11l3.2 3 6.8-7.5"/><path d="M15.2 6.5h3.8v3.8"/></svg></i>S&amp;P 500</button>
+</div>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer">
   <h3 id="d-title">IBEX 35</h3>
@@ -327,7 +344,8 @@ const ESC = [
   { w: -1, n: "Analistas", d: "precio objetivo medio de los analistas" },
 ];
 const MKT = { es: "ES", us: "US", mp: "MP" }, TABMK = { ES: "es", US: "us", MP: "mp" };
-const NOMMK = { es: "🇪🇸 IBEX 35", us: "🇺🇸 EE. UU.", mp: "🪙 Materias primas" };
+const NOMMK = { es: "IBEX 35", us: "EE. UU.", mp: "Materias primas" };
+const ICO = {"mercados": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 19.5h16\"/><path d=\"M6.5 16V11\"/><path d=\"M10.5 16V7\"/><path d=\"M14.5 16v-6\"/><path d=\"M18.5 16V5\"/></svg>", "es": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 9 12 4.5 20.5 9\"/><path d=\"M4.5 9h15\"/><path d=\"M6.5 9v8M10 9v8M14 9v8M17.5 9v8\"/><path d=\"M3.5 19.5h17\"/><path d=\"M5 17h14\"/></svg>", "mp": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 19h7.6l-1.6-4.6H5.1z\"/><path d=\"M12.9 19h7.6l-1.6-4.6h-4.4z\"/><path d=\"M8.2 13h7.6l-1.6-4.6H9.8z\"/></svg>", "NDX": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6.5\" y=\"6.5\" width=\"11\" height=\"11\" rx=\"1.8\"/><rect x=\"9.5\" y=\"9.5\" width=\"5\" height=\"5\" rx=\".8\"/><path d=\"M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3\"/></svg>", "SP": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 19.5h17\"/><path d=\"M4.5 15.5 9 11l3.2 3 6.8-7.5\"/><path d=\"M15.2 6.5h3.8v3.8\"/></svg>"};
 const enMercado = () => S.tab in MKT;
 const MON = { EUR: { s: "€", n: "Euro" }, USD: { s: "$", n: "Dólar" } };
 const AVISOS_ON = false; // avisos desactivados por ahora
@@ -456,7 +474,7 @@ async function cargar() {
 
 // ---------- vistas ----------
 function render() {
-  document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === (enMercado() ? "inicio" : S.tab)));
+  document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === (enMercado() ? "mercados" : S.tab)));
   $("#fab").hidden = S.tab !== "cartera";
   $("#b-menu").style.visibility = "visible";
   S.mon = MON[S.monT[S.tab]] ? S.monT[S.tab] : "EUR";
@@ -479,7 +497,7 @@ function renderMercado() {
   lista.forEach((x) => n[zona(precio(x), x)]++);
   const f = fechaP(e);
   $("#view").innerHTML = `
-    <div class="volver"><button data-ir="inicio">‹ Inicio</button><b>${S.tab === "us" ? (S.ix === "todas" ? "🇺🇸 EE. UU." : S.ix === "NDX" ? "💻 Nasdaq 100" : "🇺🇸 S&P 500") : NOMMK[S.tab]}</b></div>
+    <div class="volver"><button data-ir="inicio">‹ Inicio</button><b>${S.tab === "us" ? (S.ix === "todas" ? "EE. UU." : S.ix === "NDX" ? '<i class="gi">' + ICO.NDX + "</i>Nasdaq 100" : '<i class="gi">' + ICO.SP + "</i>S&P 500") : '<i class="gi">' + ICO[S.tab] + "</i>" + NOMMK[S.tab]}</b></div>
     ${climaHTML()}
     <div class="pills">
       <button class="pill buy" data-z="compra"><span class="n num">${n.compra}</span><span class="l">Compra ›</span></button>
@@ -683,9 +701,9 @@ function renderReco() {
       <div style="font-weight:700;margin-top:6px">${enCompra.length === 1 ? "oportunidad" : "oportunidades"}</div>
       <div class="hero-sec" style="margin-top:4px">${sel.length === 1 ? "Escenario " + nombres[0] : (modo === "todos" ? "En todos estos escenarios: " : "En al menos uno de: ") + nombres.join(", ")}</div>
     </div>
-    ${grupo("ES", "🇪🇸 IBEX 35")}
-    ${grupo("US", "🇺🇸 EE. UU.")}
-    ${grupo("MP", "🪙 Materias primas")}
+    ${grupo("ES", "IBEX 35")}
+    ${grupo("US", "EE. UU.")}
+    ${grupo("MP", "Materias primas")}
     <p class="note" style="text-align:center;margin:18px 0">Las etiquetas ✓ muestran en qué escenarios es una oportunidad cada una (recuadradas, las que has elegido). Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
   S.w = antes;
   document.querySelectorAll(".reco-item").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
@@ -806,10 +824,10 @@ function renderInicio() {
       media: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }; };
   const IDX = { es: S.mkt?.ibex?.d1, NDX: S.mkt?.ndx?.d1, SP: S.mkt?.sp?.d1 };
   const M = [
-    ["es", null, "🇪🇸", "IBEX 35", cuenta((e) => e.mk === "ES")],
-    ["mp", null, "🪙", "Materias primas", cuenta((e) => e.mk === "MP")],
-    ["us", "NDX", "💻", "Nasdaq 100", cuenta((e) => e.mk === "US" && S.ind.NDX.has(e.t))],
-    ["us", "SP", "🇺🇸", "S&P 500", cuenta((e) => e.mk === "US" && S.ind.SP.has(e.t))],
+    ["es", null, ICO.es, "IBEX 35", cuenta((e) => e.mk === "ES")],
+    ["mp", null, ICO.mp, "Materias primas", cuenta((e) => e.mk === "MP")],
+    ["us", "NDX", ICO.NDX, "Nasdaq 100", cuenta((e) => e.mk === "US" && S.ind.NDX.has(e.t))],
+    ["us", "SP", ICO.SP, "S&P 500", cuenta((e) => e.mk === "US" && S.ind.SP.has(e.t))],
   ];
   $("#view").innerHTML = `
     ${climaHTML()}
@@ -820,7 +838,7 @@ function renderInicio() {
       <input class="search" id="i-search" placeholder="🔍 Buscar empresa o materia prima" autocomplete="off" style="margin:0">
       <div id="i-res"></div>
     </div>
-    <div class="mk-grid">${M.map(([tab, ix, ic, n, c]) => `<button class="mk" data-mk="${tab}" data-mkix="${ix || ""}"><span class="ic">${ic}</span><b>${n}</b><div class="mk-vd">${vdHTML(ix ? IDX[ix] ?? c.media : tab === "es" ? IDX.es ?? c.media : c.media, "vd big")}<small>${ix || tab === "es" ? (IDX[ix || "es"] != null ? "hoy" : "media") : "media"}</small></div>
+    <div class="mk-grid">${M.map(([tab, ix, ic, n, c]) => `<button class="mk" data-mk="${tab}" data-mkix="${ix || ""}"><span class="ic gi">${ic}</span><b>${n}</b><div class="mk-vd">${vdHTML(ix ? IDX[ix] ?? c.media : tab === "es" ? IDX.es ?? c.media : c.media, "vd big")}<small>${ix || tab === "es" ? (IDX[ix || "es"] != null ? "hoy" : "media") : "media"}</small></div>
       <small><span class="up">▲ ${c.sube}</span> · <span class="dn">▼ ${c.baja}</span> · <span style="color:var(--buy)">${c.c} en oportunidad</span></small></button>`).join("")}</div>
     <div class="aviso-legal"><b>Esto no es una recomendación de compra o de inversión</b>, sino un análisis para estudiar las oportunidades de inversión. «Oportunidad» = cotiza por debajo de su nivel de compra en el escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}.</div>`;
   document.querySelectorAll("[data-mk]").forEach((b) => b.onclick = () => irA(b.dataset.mk, b.dataset.mkix || (b.dataset.mk === "us" ? "todas" : null)));
@@ -1181,7 +1199,12 @@ function info() {
 }
 
 // ---------- eventos ----------
+const menuMk = (on) => $("#mk-menu").classList.toggle("on", on ?? !$("#mk-menu").classList.contains("on"));
+document.querySelectorAll("[data-mkm]").forEach((b) => b.onclick = () => { menuMk(false); const k = b.dataset.mkm; k === "NDX" || k === "SP" ? irA("us", k) : irA(k); });
+document.addEventListener("click", (ev) => { if (!ev.target.closest("#mk-menu") && !ev.target.closest("#t-mk")) menuMk(false); }, true);
 document.querySelectorAll(".tabbar button").forEach((b) => b.onclick = () => {
+  if (b.dataset.tab === "mercados") return menuMk();
+  menuMk(false);
   S.tab = b.dataset.tab; S.pan = 0;
   history.replaceState(null, "", "#" + S.tab + (enMercado() ? "/" + S.sel[S.tab] : ""));
   $("#app").scrollTo(0, 0); render();
@@ -1240,7 +1263,7 @@ document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.
   const f = ev.target.closest && ev.target.closest("[data-fav]"); if (f) { ev.stopPropagation(); cambiarFav(f.dataset.fav); } });
 $("#b-mon").onclick = () => {
   const u = (k) => { const e = S.val.empresas.find((x) => x.t === "SAN") || S.val.empresas[0]; return k; };
-  $("#sheet-body").innerHTML = `<h3>Ver precios en</h3><p class="hero-sec" style="margin:-10px 0 8px">Solo para ${{ es: "🇪🇸 IBEX 35", us: "🇺🇸 EE. UU.", mp: "🪙 Materias primas", reco: "Oportunidades", fav: "Favoritos", inicio: "Inicio", cartera: "Mi cartera" }[S.tab]}: cada pestaña recuerda la suya.</p>
+  $("#sheet-body").innerHTML = `<h3>Ver precios en</h3><p class="hero-sec" style="margin:-10px 0 8px">Solo para ${{ es: "IBEX 35", us: "EE. UU.", mp: "Materias primas", reco: "Oportunidades", fav: "Favoritos", inicio: "Inicio", cartera: "Mi cartera" }[S.tab]}: cada pestaña recuerda la suya.</p>
     <p class="hero-sec" style="margin:-6px 0 14px">Todas las cotizaciones, valores y gráficos se pasan a la moneda elegida, cada día a su cambio.</p>
     <div class="mon-opts">${Object.entries(MON).map(([k, m]) => `<button data-mon="${k}" class="${k === S.mon ? "on" : ""}"><b>${m.s} ${m.n}</b><small>${{ EUR: "Euro", USD: "Dólar estadounidense" }[k]}</small></button>`).join("")}</div>
 `;

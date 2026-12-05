@@ -9,12 +9,14 @@ import fs from "node:fs";
 const F = "data/simulacion.json";
 const UA = { "User-Agent": "Mozilla/5.0 (Sequoia app; +https://github.com/peteiroia/sequoia)" };
 const CAPITAL = 3000;
-const MAXPOS = 3;            // posiciones a la vez
+const MAXPOS = 5;            // posiciones a la vez (cartera diversificada)
+const MAXSEC = 1;            // como mucho 1 posición por sector
+const MAXMK = 3;             // como mucho 3 posiciones en el mismo mercado (IBEX o EE. UU.)
 const MAXSES = 3;            // sesiones como mucho por operación
 const IRPF = 0.19;           // tipo del ahorro hasta 6.000 € de ganancia
 const TOBIN = 0.002;         // impuesto sobre transacciones financieras (compras de acciones españolas)
 const CAMBIO = 0.011657;     // diferencia de cambio euro/dólar de tu banco, en cada conversión
-const COMISION = 0;          // comisión fija por orden (€). Cámbiala si tu bróker cobra
+const COMISION = 1;          // comisión del bróker por cada orden de compra o de venta (€)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rd = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
 const es = (x, n = 1) => String(rd(x, n)).replace(".", ",");
@@ -74,6 +76,7 @@ function niveles(e) {
   const sig = R[e.t]?.sig || 0.15, dia = sig / Math.sqrt(126);
   let tp = Math.min(0.05, Math.max(0.02, 1.5 * dia)), sl = Math.min(0.04, Math.max(0.015, 1.2 * dia));
   if (e.mk === "US") tp += 2 * CAMBIO; // el cambio de divisa se come ~2,3% ida y vuelta
+  tp += (2 * COMISION) / (CAPITAL / MAXPOS); // y las dos comisiones de 1 €
   return { tp, sl };
 }
 
@@ -81,7 +84,7 @@ function niveles(e) {
 const hoy = hoyMad();
 let S = lee(F, null);
 if (!S) S = { inicio: hoy, capital: CAPITAL, caja: CAPITAL, pos: [], ops: [], evol: [{ f: hoy, v: CAPITAL }],
-  reglas: { maxpos: MAXPOS, maxses: MAXSES, irpf: IRPF, tobin: TOBIN, cambio: CAMBIO, comision: COMISION } };
+  reglas: { maxsec: MAXSEC, maxmk: MAXMK, maxpos: MAXPOS, maxses: MAXSES, irpf: IRPF, tobin: TOBIN, cambio: CAMBIO, comision: COMISION } };
 const opsAntes = S.ops.length;
 
 const ref = await lote(["^IBEX", "^GSPC", "EURUSD=X"]);
@@ -155,9 +158,13 @@ if (huecos > 0) {
   let n = 0;
   for (const c of cand) {
     if (S.pos.length >= MAXPOS || n >= 2) break;
-    const libres = MAXPOS - S.pos.length, pres = Math.min(S.caja, S.caja / libres);
+    // diversificación: sectores distintos y sin cargar demasiado un mismo mercado
+    if (S.pos.filter((x) => (idx[x.t]?.sec || x.sec) === c.e.sec).length >= MAXSEC) continue;
+    if (S.pos.filter((x) => x.mk === c.e.mk).length >= MAXMK) continue;
+    const pat0 = S.caja + S.pos.reduce((a, x) => a + aEur(x.acc * (x.pu || x.pe), x.cur), 0);
+    const libres = MAXPOS - S.pos.length, pres = Math.min(S.caja, S.caja / libres, pat0 / MAXPOS * 1.1);
     const unidad = aEur(c.p, c.e.cur) * (c.e.cur === "USD" ? 1 + CAMBIO : 1 + TOBIN);
-    const acc = Math.floor((pres - COMISION) / unidad); if (acc < 1 || acc * unidad < 250) continue;
+    const acc = Math.floor((pres - COMISION) / unidad); if (acc < 1 || acc * unidad < 200) continue;
     const bruto = acc * c.p, base = aEur(bruto, c.e.cur);
     const costes = (c.e.cur === "USD" ? base * CAMBIO : base * TOBIN) + COMISION, coste = base + costes;
     if (coste > S.caja + 0.01) continue;
@@ -166,7 +173,7 @@ if (huecos > 0) {
     const motivo = `${es(c.up * 100)}% por debajo de su objetivo combinado · ${zs.length ? "oportunidad en " + zs.length + " de 6 escenarios" : "bajo su valor teórico, sin llegar a la zona de oportunidad"} · RSI ${Math.round(c.rsi)} · rebotando en el día`;
     S.ops.push({ id, f: new Date().toISOString(), tipo: "compra", t: c.e.t, n: c.e.n, mk: c.e.mk, cur: c.e.cur, acc, p: rd(c.p, 4), fx: rd(fx, 4),
       importe: rd(coste), costes: rd(costes), motivo, zonas: zs, obj: rd(c.p * (1 + c.tp), 4), stop: rd(c.p * (1 - c.sl), 4) });
-    S.pos.push({ id, t: c.e.t, y: c.e.y, n: c.e.n, mk: c.e.mk, cur: c.e.cur, acc, pe: c.p, fx, coste: rd(coste), dia: hoy, f: new Date().toISOString(),
+    S.pos.push({ id, t: c.e.t, y: c.e.y, n: c.e.n, sec: c.e.sec, mk: c.e.mk, cur: c.e.cur, acc, pe: c.p, fx, coste: rd(coste), dia: hoy, f: new Date().toISOString(),
       tp: rd(c.tp, 4), sl: rd(c.sl, 4), obj: rd(c.p * (1 + c.tp), 4), stop: rd(c.p * (1 - c.sl), 4), zonas: zs, motivo, pu: c.p });
     n++; console.log("COMPRA", c.e.t, acc, c.p, motivo);
   }

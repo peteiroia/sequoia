@@ -245,7 +245,8 @@ try {
       const SIN_FUND = { MSTR: "Tesorería de bitcoin: su beneficio depende del precio del bitcoin, no del negocio" };
       if (SIN_FUND[x.t]) { E = null; base = SIN_FUND[x.t]; }
       else if (g0 === "reit") { const ocf = (fd.operatingCashflow?.raw ?? 0) * kfx; if (ocf > 0) { E = ocf * 0.75; base = `Caja de las operaciones × 0,75 (${Math.round(ocf / 1e6).toLocaleString("es-ES")} M$)`; } }
-      else if (ni > 0 && fw > 0 && sh && (ni / (fw * sh) > 1.6 || ni / (fw * sh) < 0.6)) { E = Math.min(Math.sqrt(ni * fw * sh), fw * sh); base = `Beneficio prudente (${Math.round(E / 1e6).toLocaleString("es-ES")} M$): el de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) y el previsto (${Math.round((fw * sh) / 1e6).toLocaleString("es-ES")} M$) difieren mucho`; conf = "baja"; }
+      else if (ni > 0 && fw > 0 && sh && ni / (fw * sh) < 0.6) { E = fw * sh * 0.8; base = `80% del beneficio previsto (${Math.round((fw * sh) / 1e6).toLocaleString("es-ES")} M$): el de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) está rebajado por cargos extraordinarios`; conf = "baja"; }
+      else if (ni > 0 && fw > 0 && sh && ni / (fw * sh) > 1.6) { E = fw * sh; base = `Beneficio previsto (${Math.round(E / 1e6).toLocaleString("es-ES")} M$): el de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) incluye extraordinarios`; conf = "baja"; }
       else if (ni > 0 && fw > 0 && sh && ni / (fw * sh) > 1.2) { E = fw * sh; base = `Beneficio previsto (${Math.round(E / 1e6).toLocaleString("es-ES")} M$): el de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) incluye extraordinarios`; }
       else if (ni > 0 && fw > 0 && sh) { E = (ni + fw * sh) / 2; base = `Media del beneficio de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) y del previsto (${Math.round((fw * sh) / 1e6).toLocaleString("es-ES")} M$)`; }
       else if (ni > 0) { E = ni; base = `Beneficio de 12 meses: ${Math.round(ni / 1e6).toLocaleString("es-ES")} M$`; }
@@ -254,8 +255,9 @@ try {
       const fcf0 = fd.freeCashflow?.raw != null ? fd.freeCashflow.raw * kfx : null;
       if (E > 0 && fcf0 != null && g0 !== "reit" && !["bank", "invbank", "fin"].includes(g0)) {
         const conv = fcf0 / E;
-        if (conv < 0) { E *= 0.5; conf = "baja"; base += `. Recortado a la mitad: la caja libre es negativa (${Math.round(fcf0 / 1e6).toLocaleString("es-ES")} M$)`; }
-        else if (conv < 0.5) { E *= 0.5 + conv; conf = "baja"; base += `. Recortado: solo el ${Math.round(conv * 100)}% del beneficio llega a caja`; }
+        const intensivo = ["utility", "telecom", "energy", "materials"].includes(g0); // invierten mucho por naturaleza
+        if (conv < 0) { E *= intensivo ? 0.85 : 0.7; conf = "baja"; base += `. Recortado un ${intensivo ? 15 : 30}%: la caja libre es negativa (${Math.round(fcf0 / 1e6).toLocaleString("es-ES")} M$)`; }
+        else if (conv < 0.5 && !intensivo) { E *= Math.max(0.7, 0.5 + conv); conf = "baja"; base += `. Recortado: solo el ${Math.round(conv * 100)}% del beneficio llega a caja`; }
       }
       if (roe != null) { const re = fd.returnOnEquity?.raw; if (re > 0) roe = Math.min(1, Math.max(0.08, re)); if (g >= roe) g = roe * 0.6; }
       // balance y creación de valor: mucha deuda sube el riesgo; si el ROIC no supera al WACC, crecer no añade valor
@@ -275,6 +277,11 @@ try {
       if (fv && an0 && an0.hi > 0 && an0.n >= 5 && fv > an0.hi * 1.1) {
         const k0 = (an0.hi * 1.1) / fv; fv *= k0; pes *= k0; opt *= k0; conf = "baja";
         base += `. Limitado al objetivo más alto de ${an0.n} analistas (+10%)`;
+      }
+      // y por abajo: si el modelo da menos de la mitad del objetivo más bajo de los analistas, el beneficio actual no recoge su crecimiento
+      if (fv && an0 && an0.lo > 0 && an0.n >= 5 && fv < an0.lo * 0.5) {
+        const k0 = (an0.lo * 0.5) / fv; fv *= k0; pes *= k0; opt *= k0; conf = "baja";
+        base += `. Elevado a la mitad del objetivo más bajo de ${an0.n} analistas: su beneficio actual no refleja su crecimiento`;
       }
       const cur = pr.currency || "USD";
       const e = { t: x.t, y: x.t, n: x.n, mk: "US", cur: cur === "USD" ? "USD" : "USD", sec: SECN[x.gs] || x.gs, sub: x.gi, auto: 1,

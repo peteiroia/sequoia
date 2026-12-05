@@ -1,5 +1,5 @@
 // Sequoia · service worker: app instalable, funciona sin conexión con los últimos datos y recibe avisos
-const CACHE = "sequoia-v27";
+const CACHE = "sequoia-v28";
 const SHELL = ["./", "index.html", "manifest.json", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/logo.png", "data/valoraciones.json"];
 
 self.addEventListener("install", (e) => {

@@ -239,7 +239,7 @@ button{cursor:pointer}
 .pos-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pos-head b{font-size:18px}
 .pos-head .r{text-align:right}
-.pos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.pos-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
 .pos-grid>div{background:var(--card2);border-radius:12px;padding:8px}
 .pos-grid .l{font-size:11px;color:var(--mut)} .pos-grid .v{font-size:14px;font-weight:700;margin-top:2px}
 .alert{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:600}
@@ -1044,14 +1044,15 @@ function cerrarDrawer() { $("#drawer").classList.remove("on"); if (!$("#sheet").
 const cambio = (v, de, a) => { if (de === a || v == null) return v; const fx = S.pre?.eurusd || 1.08; return de === "EUR" ? v * fx : v / fx; };
 function calcPos(c) {
   const e = emp(c.t); if (!e) return null;
-  const mon = c.mon || e.cur; // moneda en la que se pagó la compra
+  const mon = c.mon || "EUR"; // moneda en la que se pagó la compra (los bancos españoles dan el precio medio en euros)
   const p = precio(e) == null ? c.precioCompra : cambio(precio(e), e.cur, mon);
   const ref = fechaP(e) ? Date.parse(fechaP(e)) : Date.now();
   const anios = Math.max(0, (ref - Date.parse(c.fecha)) / (365.25 * 864e5));
   const valor = c.acciones * p, coste = c.acciones * c.precioCompra + (c.comCompra || 0);
   const custodia = ((c.custEur || 0) + valor * (c.custPct || 0) / 100) * anios;
   const neto = valor - coste - custodia - (c.comVenta || 0) + (c.divs || 0);
-  return { e, p, mon, valor, coste, custodia, neto, pctN: coste ? (neto / coste) * 100 : 0, z: zona(p, e),
+  const bruto = valor - c.acciones * c.precioCompra; // como lo muestra el banco: valor actual − acciones × precio medio
+  return { e, p, mon, bruto, pctB: c.precioCompra ? (bruto / (c.acciones * c.precioCompra)) * 100 : 0, valor, coste, custodia, neto, pctN: coste ? (neto / coste) * 100 : 0, z: zona(p, e),
     equilibrio: c.acciones ? (coste + custodia + (c.comVenta || 0) - (c.divs || 0)) / c.acciones : 0 };
 }
 // ---------- PIN de la cartera (cada móvil tiene la suya; nunca sale del teléfono) ----------
@@ -1096,9 +1097,10 @@ function renderCartera() {
   const fx = S.pre?.eurusd || 1.08;
   const toEur = (v, cur) => cur === "USD" ? v / fx : v;
   const rows = S.cart.map((c) => ({ c, r: calcPos(c) })).filter((x) => x.r);
-  let tv = 0, tc = 0, tn = 0;
+  let tv = 0, tc = 0, tn = 0, tb = 0, ti = 0;
   pedirVivo(rows.map((x) => x.r.e)).then((ok) => { if (ok && S.tab === "cartera") renderCartera(); });
-  rows.forEach(({ r }) => { tv += toEur(r.valor, r.mon); tc += toEur(r.coste, r.mon); tn += toEur(r.neto, r.mon); });
+  rows.forEach(({ c, r }) => { tv += toEur(r.valor, r.mon); tc += toEur(r.coste, r.mon); tn += toEur(r.neto, r.mon); tb += toEur(r.bruto, r.mon); ti += toEur(c.acciones * c.precioCompra, r.mon); });
+  const tpb = ti ? (tb / ti) * 100 : 0;
   const tp = tc ? (tn / tc) * 100 : 0;
   const subOK = store.get("sq-avisos", false);
   $("#view").innerHTML = `
@@ -1106,18 +1108,20 @@ function renderCartera() {
       <button class="btn" id="b-lock" style="position:absolute;top:14px;right:14px;padding:6px 10px;font-size:12px">🔒 Bloquear</button>
       <div class="l">Mi cartera</div>
       <div class="big num money">${money(tv, "EUR", 2)}</div>
-      <div class="res num ${tn >= 0 ? "pos" : "neg"}"><span class="money">${(tn >= 0 ? "+" : "") + money(tn, "EUR", 2)}</span> · ${pct(tp, 2)}</div>
-      <div class="sub"><span>Invertido <b class="num money">${money(tc, "EUR", 0)}</b></span><span>${rows.length} ${rows.length === 1 ? "compra" : "compras"}</span></div>
+      <div class="res num ${tb >= 0 ? "pos" : "neg"}"><span class="money">${(tb >= 0 ? "+" : "") + money(tb, "EUR", 2)}</span> · ${pct(tpb, 2)}</div>
+      <div class="hero-sec" style="margin-top:4px">Neto si vendes hoy (comisiones, custodia y dividendos): <b class="num ${tn >= 0 ? "pos" : "neg"}"><span class="money">${(tn >= 0 ? "+" : "") + money(tn, "EUR", 2)}</span> · ${pct(tp, 2)}</b></div>
+      <div class="sub"><span>Invertido <b class="num money">${money(ti, "EUR", 0)}</b></span><span>${rows.length} ${rows.length === 1 ? "compra" : "compras"}</span></div>
     </div>
     ${rows.length ? rows.sort((a, b) => b.r.valor - a.r.valor).map(({ c, r }) => `
       <div class="card pos-card">
         <div class="pos-head">
           <div><b>${esc(r.e.n)}</b><div class="hero-sec"><span class="money">${nf(c.acciones, c.acciones % 1 ? 2 : 0)} acciones</span> · compra a <span class="money">${money(c.precioCompra, r.mon)}</span>${r.mon !== r.e.cur ? ` · pagada en ${r.mon === "EUR" ? "euros" : "dólares"}` : ""}</div></div>
-          <div class="r"><div class="num ${r.neto >= 0 ? "pos" : "neg"}" style="font-size:22px;font-weight:800">${pct(r.pctN, 1)}</div><div class="num money ${r.neto >= 0 ? "pos" : "neg"}" style="font-size:13px">${(r.neto >= 0 ? "+" : "") + money(r.neto, r.mon, 2)}</div></div>
+          <div class="r"><div class="num ${r.bruto >= 0 ? "pos" : "neg"}" style="font-size:22px;font-weight:800">${pct(r.pctB, 1)}</div><div class="num money ${r.bruto >= 0 ? "pos" : "neg"}" style="font-size:13px">${(r.bruto >= 0 ? "+" : "") + money(r.bruto, r.mon, 2)}</div></div>
         </div>
         ${gauge(r.e, r.p)}
         <div class="pos-grid">
-          <div><div class="l">Valor</div><div class="v num money">${money(r.valor, r.mon, 0)}</div></div>
+          <div><div class="l">Valor actual</div><div class="v num money">${money(r.valor, r.mon, 2)}</div></div>
+          <div><div class="l">Neto si vendes</div><div class="v num money ${r.neto >= 0 ? "pos" : "neg"}">${(r.neto >= 0 ? "+" : "") + money(r.neto, r.mon, 0)} · ${pct(r.pctN, 1)}</div></div>
           <div><div class="l">Custodia</div><div class="v num money">${money(r.custodia, r.mon, 2)}</div></div>
           <div><div class="l">Equilibrio</div><div class="v num money">${money(r.equilibrio, r.mon)}</div></div>
         </div>
@@ -1156,7 +1160,7 @@ function formulario(c) {
       <label class="full">Valor<select name="t" id="fm-t"><optgroup label="IBEX 35">${opts("ES")}</optgroup><optgroup label="EE. UU.">${opts("US")}</optgroup><optgroup label="Materias primas">${opts("MP")}</optgroup></select></label>
       <label class="full">Moneda en la que pagaste<select name="mon" id="fm-mon"><option value="EUR">Euros (€)</option><option value="USD">Dólares ($)</option></select></label>
       <label>Nº de acciones<input name="acciones" type="number" step="any" min="0" inputmode="decimal" value="${c.acciones}" required></label>
-      <label>Precio de compra<input name="precioCompra" type="number" step="any" min="0" inputmode="decimal" value="${c.precioCompra}" required></label>
+      <label>Precio medio de compra<input name="precioCompra" type="number" step="any" min="0" inputmode="decimal" value="${c.precioCompra}" required></label>
       <label>Fecha de compra<input name="fecha" type="date" value="${c.fecha}" max="${hoy}" required></label>
       <label>Comisión de compra<input name="comCompra" type="number" step="any" min="0" inputmode="decimal" value="${c.comCompra}" placeholder="0"></label>
       <label>Custodia (al año)<input name="custEur" type="number" step="any" min="0" inputmode="decimal" value="${c.custEur}" placeholder="0"></label>
@@ -1169,8 +1173,7 @@ function formulario(c) {
     </form>`;
   abrirSheet();
   const fmon = $("#fm-mon"), ft = $("#fm-t");
-  fmon.value = c.mon || (emp(c.t) || {}).cur || "EUR";
-  ft.onchange = () => { if (!c.mon) fmon.value = (emp(ft.value) || {}).cur || "EUR"; };
+  fmon.value = c.mon || "EUR";
   $("#fm").onsubmit = (ev) => {
     ev.preventDefault();
     const f = new FormData(ev.target), n = (k) => { const v = parseFloat(String(f.get(k) || "").replace(",", ".")); return isFinite(v) && v >= 0 ? v : 0; };

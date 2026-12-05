@@ -276,10 +276,12 @@ try {
       }
       // contraste con los analistas: el valor no puede superar en más de un 10% su precio objetivo más alto
       const an0 = analistas[x.t];
-      const techo = an0 && an0.hi > 0 ? Math.min(an0.hi * 1.1, an0.m > 0 ? an0.m * 1.6 : Infinity) : Infinity;
+      const dE = fu0 && fu0.deudaEbitda != null && !["bank", "invbank", "fin", "reit", "utility", "telecom"].includes(g0) ? fu0.deudaEbitda : 0;
+      const kM = dE > 5 ? 1.1 : dE > 3 ? 1.3 : 1.6; // con mucha deuda, el beneficio "ajustado" es menos fiable: no nos alejamos tanto del consenso
+      const techo = an0 && an0.hi > 0 ? Math.min(an0.hi * 1.1, an0.m > 0 ? an0.m * kM : Infinity) : Infinity;
       if (fv && an0 && an0.n >= 1 && fv > techo) {
         const k0 = techo / fv; fv *= k0; pes *= k0; opt *= k0; conf = "baja";
-        base += `. Limitado por el consenso de ${an0.n} analistas (como mucho su objetivo más alto +10% o su media +60%)`;
+        base += `. Limitado por el consenso de ${an0.n} analistas (como mucho su objetivo más alto +10% o su media +${Math.round((kM - 1) * 100)}%)`;
       }
       // y por abajo: si el modelo da menos de la mitad del objetivo más bajo de los analistas, el beneficio actual no recoge su crecimiento
       if (fv && an0 && an0.lo > 0 && an0.n >= 3 && fv < an0.lo * 0.5) {

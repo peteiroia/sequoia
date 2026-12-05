@@ -948,19 +948,23 @@ function divFichaHTML(e) {
     <p class="note" style="margin:8px 0 0">Para cobrarlo hay que tener la acción <b>antes</b> de la fecha ex-dividendo (comprando como tarde el día hábil anterior). Ese día la cotización suele bajar lo que se paga. Importes brutos, antes de impuestos.</p></div>`;
 }
 function renderDiv() {
-  const fm = store.get("sq-dvm", "todos"), orden = store.get("sq-dvo", "rent");
+  const fm = store.get("sq-dvm", "todos"), orden = store.get("sq-dvo", "rent"), dir = store.get("sq-dvd", "desc");
   const enMk = (e) => fm === "todos" ? e.mk !== "MP" : fm === "es" ? e.mk === "ES" : fm === "SP" ? S.ind.SP.has(e.t) : S.ind.NDX.has(e.t);
   let l = S.val.empresas.filter((e) => enMk(e) && S.dv[e.t]).map((e) => { const d = S.dv[e.t], p = precio(e); return { e, d, y: d.rate && p ? (d.rate / p) * 100 : d.y || 0, n: diasHasta(d.ex) }; })
     .filter((x) => x.y > 0 || x.n != null);
-  l = orden === "rent" ? l.sort((a, b) => b.y - a.y) : l.filter((x) => x.n != null && x.n >= 0).sort((a, b) => a.n - b.n || b.y - a.y);
+  // doble orden: al volver a pulsar el mismo botón se invierte (mayor ↔ menor, más próximo ↔ más lejano)
+  const sg = dir === "desc" ? 1 : -1;
+  l = orden === "rent" ? l.filter((x) => x.y > 0).sort((a, b) => sg * (b.y - a.y))
+    : l.filter((x) => x.n != null && x.n >= 0).sort((a, b) => sg * (a.n - b.n) || b.y - a.y);
   const chip = (k, v, n, cur) => `<button data-${k}="${v}" class="${cur === v ? "on" : ""}" style="font-size:13px">${n}</button>`;
   $("#view").innerHTML = `
     <div class="volver"><button data-ir="inicio">‹ Inicio</button><b><i class="gi">${ICO.div}</i>Dividendos</b></div>
     <div class="card" style="padding:12px 14px">
       <div class="ranges" style="margin:0 0 8px">${chip("dvm", "todos", "Todos", fm)}${chip("dvm", "es", "IBEX 35", fm)}${chip("dvm", "SP", "S&P 500", fm)}${chip("dvm", "NDX", "Nasdaq", fm)}</div>
-      <div class="ranges" style="margin:0">${chip("dvo", "rent", "Mayor rentabilidad", orden)}${chip("dvo", "ex", "Ex-dividendo más próximo", orden)}</div>
+      <div class="ranges" style="margin:0">${chip("dvo", "rent", orden === "rent" ? (dir === "desc" ? "↓ Mayor rentabilidad" : "↑ Menor rentabilidad") : "Rentabilidad", orden)}${chip("dvo", "ex", orden === "ex" ? (dir === "desc" ? "↓ Ex-div. más próximo" : "↑ Ex-div. más lejano") : "Fecha ex-dividendo", orden)}</div>
     </div>
-    <div class="h2">${orden === "rent" ? "De mayor a menor rentabilidad" : "Próximas fechas ex-dividendo"} <span style="color:var(--mut)">· ${l.length}</span></div>
+    <p class="note" style="margin:-4px 2px 10px">Vuelve a pulsar el orden elegido para invertirlo.</p>
+    <div class="h2">${orden === "rent" ? (dir === "desc" ? "De mayor a menor rentabilidad" : "De menor a mayor rentabilidad") : dir === "desc" ? "Fechas ex-dividendo más próximas" : "Fechas ex-dividendo más lejanas"} <span style="color:var(--mut)">· ${l.length}</span></div>
     ${l.slice(0, 150).map(({ e, d, y, n }) => `<button class="ditem dv-row" data-t="${e.t}">
       <span class="nm"><b>${esc(e.n)}</b><small>${NOMMK[TABMK[e.mk]]} · ${d.rate ? money(d.rate, e.cur) + " al año" : ""}${d.prox ? " · próximo " + money(d.prox, e.cur) : ""}</small>
         <small>Ex-div. <b>${fDia(d.ex)}</b>${n != null ? ` (${n === 0 ? "hoy" : "en " + n + " d"}${d.estimada ? ", estimada" : ""})` : ""}${d.pago ? " · pago " + fDia(d.pago) : ""}</small></span>
@@ -969,7 +973,9 @@ function renderDiv() {
     <div class="aviso-legal">Rentabilidad = dividendo anual ÷ precio actual. Las fechas «estimadas» se calculan con la frecuencia de pagos de la empresa hasta que la anuncie. Importes brutos. Fuente: Yahoo Finance. No es una recomendación de compra o inversión.</div>`;
   document.querySelectorAll(".dv-row").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
   document.querySelectorAll("[data-dvm]").forEach((b) => b.onclick = () => { store.set("sq-dvm", b.dataset.dvm); renderDiv(); });
-  document.querySelectorAll("[data-dvo]").forEach((b) => b.onclick = () => { store.set("sq-dvo", b.dataset.dvo); renderDiv(); });
+  document.querySelectorAll("[data-dvo]").forEach((b) => b.onclick = () => {
+    if (b.dataset.dvo === orden) store.set("sq-dvd", dir === "desc" ? "asc" : "desc"); else { store.set("sq-dvo", b.dataset.dvo); store.set("sq-dvd", "desc"); }
+    renderDiv(); });
 }
 
 // ---------- inicio: noticias, buscador y mercados ----------

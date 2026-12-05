@@ -1504,6 +1504,21 @@ async function renderSim() {
       <div class="sub"><span>Capital inicial <b class="num">${eu(D.capital, 0)}</b></span><span>Desde ${D.inicio.split("-").reverse().join("/")}</span></div>
       ${svg}
     </div>
+    ${(() => { const meta = D.capital * (D.reglas.objetivo || 2), prog = Math.max(0, Math.min(1, (pat - D.capital) / (meta - D.capital)));
+      const ses = Math.max(0, (D.evol || []).length - 1), rd0 = ses > 0 && pat > 0 ? Math.pow(pat / D.capital, 1 / ses) - 1 : null;
+      const faltan = rd0 > 0 && pat < meta ? Math.ceil(Math.log(meta / pat) / Math.log(1 + rd0)) : null;
+      let pk = D.capital, dd = 0; (D.evol || []).concat([{ v: pat }]).forEach((x) => { pk = Math.max(pk, x.v); dd = Math.min(dd, x.v / pk - 1); });
+      const rec = Math.max(D.capital, ...(D.evol || []).map((x) => x.v), pat);
+      return `<div class="card"><div class="simh"><b>Objetivo: duplicar (${eu(meta, 0)})</b><span class="num">${nf(prog * 100, 1)}%</span></div>
+        <div style="height:10px;border-radius:6px;background:var(--line);margin:10px 0 6px;overflow:hidden"><div style="height:100%;width:${(prog * 100).toFixed(1)}%;background:linear-gradient(90deg,#c99a3c,#f0c04f)"></div></div>
+        <div class="pos-grid" style="margin-top:8px">
+          ${fila("Faltan", pat >= meta ? "¡Conseguido!" : eu(meta - pat))}
+          ${fila("Sesiones transcurridas", ses)}
+          ${fila("Ritmo medio por sesión", rd0 == null ? "—" : pct(rd0 * 100, 2), cl(rd0))}
+          ${fila("Al ritmo actual, duplicaría en", faltan ? faltan + " sesiones más" : "—")}
+          ${fila("Máximo alcanzado", eu(rec))}
+          ${fila("Peor caída desde un máximo", pct(dd * 100, 1), dd < 0 ? "neg" : "")}
+        </div></div>`; })()}
     <div class="card"><b>Resumen</b>
       <div class="pos-grid" style="margin-top:10px">
         ${fila("Dinero en caja", eu(D.caja))}
@@ -1583,7 +1598,8 @@ const AYUDA = {
     ["Cada 20 minutos, con la bolsa abierta, Sequoia mira el IBEX 35, el S&P 500 y el Nasdaq 100 (nunca materias primas) y decide como lo haría a muy corto plazo.",
      "Compra cuando el precio está claramente por debajo de su valor: al menos un 8% bajo el valor fundamental y un 3% bajo el de corto plazo, y con un objetivo combinado (40% fundamental, 40% corto plazo, 20% el resto de escenarios y analistas) que deje recorrido suficiente. No espera a la zona de oportunidad completa.",
      "Además exige que el día acompañe: que no caiga más de un 3,5%, que esté rebotando en la última media hora, RSI entre 25 y 62, MACD sin deterioro y que los analistas también vean subida. Descarta valoraciones de fiabilidad baja.",
-     "Cartera diversificada: hasta 5 posiciones a la vez (unos 600 € cada una), de sectores distintos y como mucho 3 en el mismo mercado; acciones enteras. Vende al llegar al objetivo (entre el 2% y el 5% según lo que se mueve el valor; más en EE. UU. para cubrir el cambio de divisa), con un stop de pérdidas (1,5–4%), al alcanzar su valor de corto plazo o, como mucho, a las 3 sesiones.",
+     "Objetivo: duplicar los 3.000 € iniciales cuanto antes y seguir creciendo. Todo lo que se gana se reinvierte (interés compuesto).",
+     "Hasta 4 posiciones a la vez (un 25% del patrimonio cada una), de sectores distintos y como mucho 3 en el mismo mercado; acciones enteras. Corta las pérdidas rápido (stop del 1,5–4% según lo que se mueve el valor) y deja correr las ganancias: al llegar a su objetivo o a su valor de corto plazo no vende, sino que activa un stop que sube con el precio y vende cuando retrocede desde su máximo, siempre por encima de los costes. Vende también si entra en zona de venta por fundamentales, si en 3 sesiones no ha avanzado o, como mucho, a las 10 sesiones.",
      "Costes incluidos: 1 € de comisión en cada compra y en cada venta, 0,2% de impuesto sobre transacciones financieras al comprar acciones españolas y el cambio euro/dólar de tu banco en cada conversión. El IRPF se estima al 19% de la ganancia neta: las pérdidas compensan las ganancias."]],
   ref: ["Valor de referencia", "El precio que el escenario elegido considera justo.",
     ["Es la línea blanca discontinua del gráfico y el centro de la franja naranja. Cambia según el escenario: en Fundamental es lo que vale el negocio; en Técnico, el nivel al que suele volver la cotización; en Largo, Medio y Corto plazo, una mezcla de los dos; y en Analistas, su precio objetivo medio.",

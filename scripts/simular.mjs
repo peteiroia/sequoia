@@ -9,7 +9,8 @@ import fs from "node:fs";
 const F = "data/simulacion.json";
 const UA = { "User-Agent": "Mozilla/5.0 (Sequoia app; +https://github.com/peteiroia/sequoia)" };
 const CAPITAL = 3000;
-const MAXPOS = 5;            // posiciones a la vez (cartera diversificada)
+const MAXPOS = 4;            // posiciones a la vez: diversificada pero concentrada (objetivo: duplicar el capital)
+const MAXHOLD = 10;          // sesiones como mucho si la operación va ganando
 const MAXSEC = 1;            // como mucho 1 posición por sector
 const MAXMK = 3;             // como mucho 3 posiciones en el mismo mercado (IBEX o EE. UU.)
 const MAXSES = 3;            // sesiones como mucho por operación
@@ -84,7 +85,8 @@ function niveles(e) {
 const hoy = hoyMad();
 let S = lee(F, null);
 if (!S) S = { inicio: hoy, capital: CAPITAL, caja: CAPITAL, pos: [], ops: [], evol: [{ f: hoy, v: CAPITAL }],
-  reglas: { maxsec: MAXSEC, maxmk: MAXMK, maxpos: MAXPOS, maxses: MAXSES, irpf: IRPF, tobin: TOBIN, cambio: CAMBIO, comision: COMISION } };
+  reglas: { maxhold: MAXHOLD, objetivo: 2, maxsec: MAXSEC, maxmk: MAXMK, maxpos: MAXPOS, maxses: MAXSES, irpf: IRPF, tobin: TOBIN, cambio: CAMBIO, comision: COMISION } };
+Object.assign(S.reglas, { maxpos: MAXPOS, maxhold: MAXHOLD, maxses: MAXSES, objetivo: 2, comision: COMISION });
 const opsAntes = S.ops.length;
 
 const ref = await lote(["^IBEX", "^GSPC", "EURUSD=X"]);
@@ -104,12 +106,18 @@ for (const x of [...S.pos]) {
   const q = vivos[x.y]; if (!q || !q.abierto) continue;
   const p = q.p, e = idx[x.t], g = p / x.pe - 1, ses = sesiones(x.dia, hoy);
   x.pu = p; x.fu = new Date().toISOString();
+  // Modo agresivo: corta las pérdidas rápido y deja correr las ganancias con un stop que sube con el precio
+  x.pmax = Math.max(x.pmax || x.pe, p);
+  const be = (x.mk === "US" ? 2 * CAMBIO : TOBIN) + (2 * COMISION) / Math.max(1, x.coste) + 0.002; // punto de equilibrio con costes
+  if (!x.trail && (g >= x.tp || (e && p >= refs(e).C && g > be))) x.trail = 1; // objetivo cumplido: a partir de aquí, stop dinámico
+  const stopT = x.trail ? Math.max(x.pe * (1 + be), x.pmax * (1 - Math.max(0.012, x.sl * 0.7))) : null;
+  const ventaF = e && p > e.fv * (1 + e.m); // ya cotiza por encima de su zona de venta fundamental
   let motivo = null;
-  if (g >= x.tp) motivo = `Objetivo alcanzado (+${es(x.tp * 100)}%)`;
-  else if (g <= -x.sl) motivo = `Stop de pérdidas (−${es(x.sl * 100)}%)`;
-  else if (e && p >= refs(e).C && g > (x.mk === "US" ? 2.5 * CAMBIO : 0.004)) motivo = "Llegó a su valor de corto plazo";
-  else if (ses >= MAXSES && q.resta < 45) motivo = `Plazo máximo (${MAXSES} sesiones)`;
-  else if (ses >= MAXSES + 1) motivo = `Plazo máximo (${MAXSES} sesiones)`;
+  if (g <= -x.sl) motivo = `Stop de pérdidas (−${es(x.sl * 100)}%)`;
+  else if (x.trail && p <= stopT) motivo = `Recoge beneficios: retrocede desde su máximo (+${es((x.pmax / x.pe - 1) * 100)}%)`;
+  else if (ventaF && g > be) motivo = "Ya está en zona de venta por fundamentales";
+  else if (!x.trail && ses >= MAXSES && g < be && (q.resta < 45 || ses > MAXSES)) motivo = `Sin avanzar en ${MAXSES} sesiones`;
+  else if (ses >= MAXHOLD) motivo = `Plazo máximo (${MAXHOLD} sesiones)`;
   if (!motivo) continue;
   const bruto = x.acc * p, entra = aEur(bruto, x.cur) * (x.cur === "USD" ? 1 - CAMBIO : 1) - COMISION;
   const costes = (x.cur === "USD" ? aEur(bruto, x.cur) * CAMBIO : 0) + COMISION;
@@ -157,7 +165,7 @@ if (huecos > 0) {
   cand.sort((a, b) => b.score - a.score);
   let n = 0;
   for (const c of cand) {
-    if (S.pos.length >= MAXPOS || n >= 2) break;
+    if (S.pos.length >= MAXPOS || n >= 3) break;
     // diversificación: sectores distintos y sin cargar demasiado un mismo mercado
     if (S.pos.filter((x) => (idx[x.t]?.sec || x.sec) === c.e.sec).length >= MAXSEC) continue;
     if (S.pos.filter((x) => x.mk === c.e.mk).length >= MAXMK) continue;

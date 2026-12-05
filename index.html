@@ -220,6 +220,16 @@ button{cursor:pointer}
 .fi span{display:block;font-size:11.5px;color:var(--mut);line-height:1.3}.fi b{display:block;font-size:16px;margin-top:4px}
 .fi.bien{border-color:rgba(34,211,166,.45)}.fi.bien b{color:var(--buy)}
 .fi.mal{border-color:rgba(255,90,110,.45)}.fi.mal b{color:var(--sell)}
+.queso .q-top{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.q-svg{width:190px;height:190px;flex:none;align-self:center}.q-svg path{cursor:pointer;stroke:var(--bg2);stroke-width:1.5}
+.q-t1{font-size:17px;font-weight:800;fill:var(--text)}.q-t2{font-size:14px;font-weight:700}
+.q-leg{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.q-row{display:grid;grid-template-columns:10px 1fr auto auto;gap:8px;align-items:center;padding:6px 4px;border-radius:10px;text-align:left;font-size:13px}
+.q-row:active{background:var(--card2)}.q-row i{width:10px;height:10px;border-radius:3px}
+.q-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.q-row .q-pc{color:var(--mut)}
+.q-row .pos{color:var(--buy)}.q-row .neg{color:var(--sell)}
+.pos-card.flash{box-shadow:0 0 0 2px var(--gold)}
+
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -948,23 +958,26 @@ function divFichaHTML(e) {
     <p class="note" style="margin:8px 0 0">Para cobrarlo hay que tener la acción <b>antes</b> de la fecha ex-dividendo (comprando como tarde el día hábil anterior). Ese día la cotización suele bajar lo que se paga. Importes brutos, antes de impuestos.</p></div>`;
 }
 function renderDiv() {
-  const fm = store.get("sq-dvm", "todos"), orden = store.get("sq-dvo", "rent"), dir = store.get("sq-dvd", "desc");
+  const fm = store.get("sq-dvm", "todos");
+  // dos órdenes que se combinan: rentabilidad (mayor/menor/apagado) y fecha ex-dividendo (más próxima/más lejana/apagado)
+  const oR = store.get("sq-dvR", "desc"), oE = store.get("sq-dvE", "off");
   const enMk = (e) => fm === "todos" ? e.mk !== "MP" : fm === "es" ? e.mk === "ES" : fm === "SP" ? S.ind.SP.has(e.t) : S.ind.NDX.has(e.t);
   let l = S.val.empresas.filter((e) => enMk(e) && S.dv[e.t]).map((e) => { const d = S.dv[e.t], p = precio(e); return { e, d, y: d.rate && p ? (d.rate / p) * 100 : d.y || 0, n: diasHasta(d.ex) }; })
     .filter((x) => x.y > 0 || x.n != null);
-  // doble orden: al volver a pulsar el mismo botón se invierte (mayor ↔ menor, más próximo ↔ más lejano)
-  const sg = dir === "desc" ? 1 : -1;
-  l = orden === "rent" ? l.filter((x) => x.y > 0).sort((a, b) => sg * (b.y - a.y))
-    : l.filter((x) => x.n != null && x.n >= 0).sort((a, b) => sg * (a.n - b.n) || b.y - a.y);
+  const sR = oR === "asc" ? -1 : 1, sE = oE === "far" ? -1 : 1;
+  if (oE !== "off") l = l.filter((x) => x.n != null && x.n >= 0 && (oR === "off" || x.n <= 60));
+  if (oR !== "off") l = l.filter((x) => x.y > 0);
+  l.sort((a, b) => oR !== "off" && oE !== "off" ? sR * (b.y - a.y) || sE * (a.n - b.n)
+    : oR !== "off" ? sR * (b.y - a.y) : oE !== "off" ? sE * (a.n - b.n) || b.y - a.y : 0);
   const chip = (k, v, n, cur) => `<button data-${k}="${v}" class="${cur === v ? "on" : ""}" style="font-size:13px">${n}</button>`;
   $("#view").innerHTML = `
     <div class="volver"><button data-ir="inicio">‹ Inicio</button><b><i class="gi">${ICO.div}</i>Dividendos</b></div>
     <div class="card" style="padding:12px 14px">
       <div class="ranges" style="margin:0 0 8px">${chip("dvm", "todos", "Todos", fm)}${chip("dvm", "es", "IBEX 35", fm)}${chip("dvm", "SP", "S&P 500", fm)}${chip("dvm", "NDX", "Nasdaq", fm)}</div>
-      <div class="ranges" style="margin:0">${chip("dvo", "rent", orden === "rent" ? (dir === "desc" ? "↓ Mayor rentabilidad" : "↑ Menor rentabilidad") : "Rentabilidad", orden)}${chip("dvo", "ex", orden === "ex" ? (dir === "desc" ? "↓ Ex-div. más próximo" : "↑ Ex-div. más lejano") : "Fecha ex-dividendo", orden)}</div>
+      <div class="ranges" style="margin:0"><button data-dvR="1" class="${oR !== "off" ? "on" : ""}" style="font-size:13px">${oR === "desc" ? "↓ Mayor rentabilidad" : oR === "asc" ? "↑ Menor rentabilidad" : "Rentabilidad"}</button><button data-dvE="1" class="${oE !== "off" ? "on" : ""}" style="font-size:13px">${oE === "near" ? "↓ Ex-div. más próximo" : oE === "far" ? "↑ Ex-div. más lejano" : "Fecha ex-dividendo"}</button></div>
     </div>
-    <p class="note" style="margin:-4px 2px 10px">Vuelve a pulsar el orden elegido para invertirlo.</p>
-    <div class="h2">${orden === "rent" ? (dir === "desc" ? "De mayor a menor rentabilidad" : "De menor a mayor rentabilidad") : dir === "desc" ? "Fechas ex-dividendo más próximas" : "Fechas ex-dividendo más lejanas"} <span style="color:var(--mut)">· ${l.length}</span></div>
+    <p class="note" style="margin:-4px 2px 10px">Cada botón se activa, se invierte y se apaga al pulsarlo. Con los dos activos: dividendos con fecha ex en los próximos 60 días, ordenados por rentabilidad.</p>
+    <div class="h2">${oR !== "off" && oE !== "off" ? "Próximos 60 días por rentabilidad" : oR !== "off" ? (oR === "desc" ? "De mayor a menor rentabilidad" : "De menor a mayor rentabilidad") : oE !== "off" ? (oE === "near" ? "Fechas ex-dividendo más próximas" : "Fechas ex-dividendo más lejanas") : "Todos"} <span style="color:var(--mut)">· ${l.length}</span></div>
     ${l.slice(0, 150).map(({ e, d, y, n }) => `<button class="ditem dv-row" data-t="${e.t}">
       <span class="nm"><b>${esc(e.n)}</b><small>${NOMMK[TABMK[e.mk]]} · ${d.rate ? money(d.rate, e.cur) + " al año" : ""}${d.prox ? " · próximo " + money(d.prox, e.cur) : ""}</small>
         <small>Ex-div. <b>${fDia(d.ex)}</b>${n != null ? ` (${n === 0 ? "hoy" : "en " + n + " d"}${d.estimada ? ", estimada" : ""})` : ""}${d.pago ? " · pago " + fDia(d.pago) : ""}</small></span>
@@ -973,9 +986,9 @@ function renderDiv() {
     <div class="aviso-legal">Rentabilidad = dividendo anual ÷ precio actual. Las fechas «estimadas» se calculan con la frecuencia de pagos de la empresa hasta que la anuncie. Importes brutos. Fuente: Yahoo Finance. No es una recomendación de compra o inversión.</div>`;
   document.querySelectorAll(".dv-row").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
   document.querySelectorAll("[data-dvm]").forEach((b) => b.onclick = () => { store.set("sq-dvm", b.dataset.dvm); renderDiv(); });
-  document.querySelectorAll("[data-dvo]").forEach((b) => b.onclick = () => {
-    if (b.dataset.dvo === orden) store.set("sq-dvd", dir === "desc" ? "asc" : "desc"); else { store.set("sq-dvo", b.dataset.dvo); store.set("sq-dvd", "desc"); }
-    renderDiv(); });
+  const ciclo = (k, v, sec) => { const n = sec[(sec.indexOf(v) + 1) % sec.length]; store.set(k, n); renderDiv(); };
+  document.querySelector("[data-dvR]").onclick = () => ciclo("sq-dvR", oR, ["desc", "asc", "off"]);
+  document.querySelector("[data-dvE]").onclick = () => ciclo("sq-dvE", oE, ["near", "far", "off"]);
 }
 
 // ---------- inicio: noticias, buscador y mercados ----------
@@ -1272,8 +1285,9 @@ function renderCartera() {
       <div class="hero-sec" style="margin-top:4px">Neto si vendes hoy (comisiones, custodia y dividendos): <b class="num ${tn >= 0 ? "pos" : "neg"}"><span class="money">${(tn >= 0 ? "+" : "") + money(tn, "EUR", 2)}</span> · ${pct(tp, 2)}</b></div>
       <div class="sub"><span>Invertido <b class="num money">${money(ti, "EUR", 0)}</b></span><span>${rows.length} ${rows.length === 1 ? "compra" : "compras"}</span></div>
     </div>
+    ${rows.length ? quesoHTML(rows, toEur, tv) : ""}
     ${rows.length ? rows.sort((a, b) => b.r.valor - a.r.valor).map(({ c, r }) => `
-      <div class="card pos-card">
+      <div class="card pos-card" id="pos-${c.id}">
         <div class="pos-head">
           <div><b>${esc(r.e.n)}</b><div class="hero-sec"><span class="money">${nf(c.acciones, c.acciones % 1 ? 2 : 0)} acciones</span> · compra a <span class="money">${money(c.precioCompra, r.mon)}</span>${r.mon !== r.e.cur ? ` · pagada en ${r.mon === "EUR" ? "euros" : "dólares"}` : ""}</div></div>
           <div class="r"><div class="num ${r.bruto >= 0 ? "pos" : "neg"}" style="font-size:22px;font-weight:800">${pct(r.pctB, 1)}</div><div class="num money ${r.bruto >= 0 ? "pos" : "neg"}" style="font-size:13px">${(r.bruto >= 0 ? "+" : "") + money(r.bruto, r.mon, 2)}</div></div>
@@ -1317,6 +1331,28 @@ function renderCartera() {
   $("#b-imp").onclick = () => $("#f-imp").click();
   $("#f-imp").onchange = importar;
 }
+// Quesito de la cartera: peso de cada valor y si gana o pierde
+const QCOL = ["#c9a24f", "#2bb5a0", "#5b8def", "#b07cf0", "#ef7d6b", "#8fbf4d", "#e5b93c", "#4fc3e8", "#d46aa8", "#9a8f7a"];
+function quesoHTML(rows, toEur, tv) {
+  const L = [...rows].sort((a, b) => toEur(b.r.valor, b.r.mon) - toEur(a.r.valor, a.r.mon)).map(({ c, r }, i) => ({ c, r, v: toEur(r.valor, r.mon), col: QCOL[i % QCOL.length] }));
+  const R0 = 70, RI = 46, C = 90; let a0 = -Math.PI / 2;
+  const arcos = L.map((x) => { const f = tv ? x.v / tv : 0, a1 = a0 + f * 2 * Math.PI, big = f > 0.5 ? 1 : 0;
+    const P = (a, r) => `${(C + r * Math.cos(a)).toFixed(2)} ${(C + r * Math.sin(a)).toFixed(2)}`;
+    const d = f >= 0.9999 ? `M ${P(-Math.PI / 2, R0)} A ${R0} ${R0} 0 1 1 ${P(Math.PI * 1.4999, R0)} L ${P(Math.PI * 1.4999, RI)} A ${RI} ${RI} 0 1 0 ${P(-Math.PI / 2, RI)} Z`
+      : `M ${P(a0, R0)} A ${R0} ${R0} 0 ${big} 1 ${P(a1, R0)} L ${P(a1, RI)} A ${RI} ${RI} 0 ${big} 0 ${P(a0, RI)} Z`;
+    a0 = a1; return `<path d="${d}" fill="${x.col}" data-ir-pos="${x.c.id}"/>`; }).join("");
+  const tb = L.reduce((a, x) => a + toEur(x.r.bruto, x.r.mon), 0), ti = tv - tb, tp = ti ? (tb / ti) * 100 : 0;
+  return `<div class="card queso">
+    <div class="q-top"><svg viewBox="0 0 180 180" class="q-svg">${arcos}
+      <text x="90" y="84" text-anchor="middle" class="q-t1 money">${money(tv, "EUR", 0)}</text>
+      <text x="90" y="104" text-anchor="middle" class="q-t2" fill="${tb >= 0 ? "var(--buy)" : "var(--sell)"}">${pct(tp, 1)}</text></svg>
+    <div class="q-leg">${L.map((x) => `<button class="q-row" data-ir-pos="${x.c.id}"><i style="background:${x.col}"></i><span class="nm">${esc(x.r.e.n)}</span>
+      <span class="q-pc">${nf(tv ? (x.v / tv) * 100 : 0, 1)}%</span><b class="${x.r.bruto >= 0 ? "pos" : "neg"}">${pct(x.r.pctB, 1)}</b></button>`).join("")}</div></div>
+    <p class="note" style="margin:10px 0 0">Peso de cada valor en tu cartera y su resultado. Toca uno para ver su detalle.</p></div>`;
+}
+document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("[data-ir-pos]"); if (!b) return;
+  const el = document.getElementById("pos-" + b.dataset.irPos); if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); });
 function guardar() { if (!store.set("sq-cartera", S.cart)) toast("No se ha podido guardar"); if (AVISOS_ON && store.get("sq-avisos", false)) activarAvisos(true); }
 
 function formulario(c) {

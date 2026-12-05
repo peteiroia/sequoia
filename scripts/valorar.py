@@ -237,5 +237,23 @@ for t,y,n,u,fv,m,base,risk,conf in MP:
     out.append(dict(t=t,y=y,n=n,mk="MP",cur="USD",u=u,sec="Materia prima · precio "+u,**({"div":100} if t in ("TRIGO","MAIZ") else {}),fv=fv,pes=round(fv*0.85,4),opt=round(fv*1.15,4),m=m,
       buy=round(fv*(1-m),4),sell=round(fv*(1+m),4),g=0,r=0,base=base,risk=risk,conf=conf,p0=None))
 
+# Contraste con los analistas (no se usa su objetivo, solo como límite de cordura):
+# el valor no supera en más de un 10% su objetivo más alto ni baja de la mitad de su objetivo más bajo.
+try:
+    AN = json.load(open("data/analistas.json"))["datos"]
+except Exception:
+    AN = {}
+for e in out:
+    a = AN.get(e["t"])
+    if e["mk"] == "MP" or not a or not a.get("n") or a["n"] < 5: continue
+    k = 1
+    if a.get("hi") and e["fv"] > a["hi"] * 1.1:
+        k = a["hi"] * 1.1 / e["fv"]; e["base"] += f". Limitado al objetivo más alto de {a['n']} analistas (+10%)"
+    elif a.get("lo") and e["fv"] < a["lo"] * 0.5:
+        k = a["lo"] * 0.5 / e["fv"]; e["base"] += f". Elevado a la mitad del objetivo más bajo de {a['n']} analistas: el beneficio actual no refleja el crecimiento que descuenta el mercado"
+    if k != 1:
+        for c in ("fv", "pes", "opt", "buy", "sell"): e[c] = round(e[c] * k, 4)
+        e["conf"] = "baja"
+
 json.dump({"fecha_valoracion":"2026-12-04","empresas":out},open("data/valoraciones.json","w"),ensure_ascii=False,indent=1)
 for d in out: print(f"{d['t']:5} fv {d['fv']:>9} pes {d['pes']:>9} opt {d['opt']:>9}  p0 {d['p0']}")

@@ -196,6 +196,10 @@ button{cursor:pointer}
 .hero-mm{font-size:12px;color:var(--mut);margin-top:4px}
 .est{display:inline-block;margin-top:5px;font-size:11.5px;color:var(--mut)}
 .est.on{color:var(--buy)}
+.rv{font-weight:700;white-space:nowrap}.rv.up{color:var(--buy)}.rv.dn{color:var(--sell)}
+.rv-hero{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--card2)}
+.rv-hero span{font-size:13px;color:var(--mut);font-weight:600}.rv-hero b{font-size:20px;font-weight:800}
+.rv-hero.up b{color:var(--buy)}.rv-hero.dn b{color:var(--sell)}
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -496,6 +500,9 @@ const zona = (p, e) => { if (p == null) return "justo"; const ws = S.ws || [S.w]
   if (ws.length <= 1) return zona1(p, e, S.w) || "justo";
   const z = ws.map((w) => zona1(p, e, w)); if (z.some((x) => x == null)) return "justo";
   return z.every((x) => x === "compra") ? "compra" : z.every((x) => x === "venta") ? "venta" : "justo"; };
+// Revalorización potencial: cuánto tendría que subir (+) o bajar (−) el precio para llegar al valor de referencia
+const reval = (e, w = S.w) => { const p = precio(e), r = ref(e, w); return p == null || r.na || !(p > 0) ? null : (r.v / p - 1) * 100; };
+const revalHTML = (v, cls = "rv") => v == null || !isFinite(v) ? "" : `<span class="${cls} ${v >= 0 ? "up" : "dn"}">Revalorización ${pct(v, 0)}</span>`;
 const diff = (e) => { const p = precio(e), r = ref(e); return p == null || r.na ? null : (p / r.v - 1) * 100; };
 const enIndice = (e) => S.tab !== "us" || S.ix === "todas" || !S.ind[S.ix] || S.ind[S.ix].has(e.t);
 const mercado = () => S.val.empresas.filter((e) => e.mk === MKT[S.tab] && enIndice(e));
@@ -573,6 +580,7 @@ function renderMercado() {
           <div>${estadoHTML(e)}</div></div>
         <div class="delta"><div class="v num ${d < 0 ? "pos" : "neg"}">${d == null ? "—" : pct(d, 0)}</div><div class="l">${d == null ? (ref(e).na ? "sin valoración en este escenario" : "") : d < 0 ? "por debajo de su valor" : "por encima de su valor"}</div></div>
       </div>
+        ${reval(e) == null ? "" : `<div class="rv-hero ${reval(e) >= 0 ? "up" : "dn"}"><span>Revalorización potencial</span><b class="num">${pct(reval(e), 1)}</b></div>`}
       ${gauge(e, p)}
     </div>
     ${previsionHTML(e)}
@@ -655,7 +663,7 @@ function escenariosHTML(e) {
       return `<button class="esc-row ${x.w === S.w ? "on" : ""}" data-w="${x.w}">
         <span class="dot" style="background:${sin ? "var(--dim)" : COL[z]}"></span>
         <span class="nm"><b>${x.n} <span class="ii" data-ie="${x.w}" style="padding:4px">ⓘ</span></b><small>${x.w === -1 ? (r.na ? (e.mk === "MP" ? "no aplica a materias primas" : "sin datos todavía") : "objetivo medio" + (r.an.n ? " · " + r.an.n + " analistas" : "")) : x.d}</small></span>
-        <span class="num" style="text-align:right"><b>${sin ? "—" : money(r.v, e.cur)}</b><small style="display:block;color:${sin ? "var(--dim)" : COL[z]}">${d == null ? "sin datos" : pct(d, 0)}</small></span>
+        <span class="num" style="text-align:right"><b>${sin ? "—" : money(r.v, e.cur)}</b><small style="display:block;color:${sin ? "var(--dim)" : COL[z]}">${d == null ? "sin datos" : "reval. " + pct(-d / (1 + d / 100) , 0)}</small></span>
       </button>`; }).join("")}</div></div>`;
 }
 // En qué se basa cada escenario y de dónde salen los datos
@@ -713,7 +721,7 @@ function rankHTML(lista) {
     const z = zona(precio(e), e), w = d == null ? 0 : Math.min(50, (Math.abs(d) / mx) * 50);
     return `<button class="ritem" data-t="${e.t}">
       <span class="dot" style="background:${COL[z]};box-shadow:0 0 10px ${COL[z]}"></span>
-      <span class="nm"><b>${esc(e.n)}</b><small class="num">${precio(e) == null ? "sin cotización aún" : money(precio(e), e.cur) + " " + vdHTML(varDia(e), "vd sm") + (ref(e).na ? "" : " · valor " + money(ref(e).v, e.cur))}</small></span>
+      <span class="nm"><b>${esc(e.n)}</b><small class="num">${precio(e) == null ? "sin cotización aún" : money(precio(e), e.cur) + " " + vdHTML(varDia(e), "vd sm") + (ref(e).na ? "" : " · valor " + money(ref(e).v, e.cur) + " · " + revalHTML(reval(e)))}</small></span>
       <span class="rbar"><i style="width:${w}%;left:${d < 0 ? 50 - w : 50}%;background:${COL[z]}"></i>
       <b style="${d < 0 ? "left:53%" : "right:53%"};color:${COL[z]}">${d == null ? "" : pct(d, 0)}</b></span>
     </button>`;
@@ -735,7 +743,7 @@ function renderReco() {
       <div class="reco-top">
         <span class="dot" style="background:var(--buy);box-shadow:0 0 12px var(--buy)"></span>
         <span class="nm"><b>${esc(e.n)}${mias.has(e.t) ? " 💼" : ""}</b><small class="num">${money(p, e.cur)}${r.na ? "" : " · compra &lt; " + money(r.buy, e.cur)}</small></span>
-        <span class="reco-pc num">${pct(d, 0)}<small>${sel.length > 1 ? "media de los elegidos" : "vs valor " + money(r.v, e.cur)}</small></span>
+        <span class="reco-pc num">${reval(e) == null ? "—" : pct(reval(e), 0)}<small>revalorización${sel.length > 1 ? " · " + ESC.find((x) => x.w === w0).n.toLowerCase() : ""}</small><small>valor ${money(r.v, e.cur)}</small></span>
       </div>
       ${gauge(e, p)}
       <div class="reco-esc">${ESC.map((x) => { const ok = cumple(e, x.w);
@@ -817,7 +825,7 @@ function segHTML(e) {
   const nVal = ESC.filter((x) => { const r = ref(e, x.w); return !r.na && !(x.w > 0 && !tec(e).vt); }).length;
   return `<div class="card seg">
     <div class="seg-top" data-t="${e.t}"><div><b>${esc(e.n)}</b> <span class="star on" data-fav="${e.t}">★</span><div class="hero-sec">${NOMMK[TABMK[e.mk]]} · favorito desde ${dias}</div></div>
-      <div style="text-align:right"><div class="num" style="font-size:20px;font-weight:800">${money(p, e.cur)}</div><div class="hero-sec">oportunidad en <b style="color:${nCompra ? "var(--buy)" : "var(--mut)"}">${nCompra} de ${nVal}</b></div></div></div>
+      <div style="text-align:right"><div class="num" style="font-size:20px;font-weight:800">${money(p, e.cur)}</div><div>${revalHTML(reval(e))}</div><div class="hero-sec">oportunidad en <b style="color:${nCompra ? "var(--buy)" : "var(--mut)"}">${nCompra} de ${nVal}</b></div></div></div>
     <canvas class="seg-cv" data-seg="${e.t}"></canvas>
     <div class="seg-leg"><span class="seg-l"><i style="background:${SEGC.p[1]};height:3px"></i>Precio real</span>${filas}</div>
   </div>`;

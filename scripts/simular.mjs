@@ -56,6 +56,7 @@ const hoyMad = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid
 // ---------- datos de la app ----------
 const V = lee("data/valoraciones.json", { empresas: [] }).empresas, A = lee("data/auto.json", { empresas: [] }).empresas;
 const RES = lee("data/resumen.json", { datos: {} }), R = RES.datos, AN = lee("data/analistas.json", { datos: {} }).datos;
+const DV = lee("data/dividendos.json", { datos: {} }).datos;
 const IX = lee("data/indices.json", { SP: [], NDX: [] }), enIx = new Set([...IX.SP, ...IX.NDX]);
 const ya = new Set(V.map((e) => e.t));
 const UNI = V.concat(A.filter((e) => !ya.has(e.t))).filter((e) => (e.mk === "ES" || (e.mk === "US" && enIx.has(e.t))) && e.y && e.fv > 0);
@@ -98,6 +99,16 @@ if (!abierto.ES && !abierto.US) { console.log("Bolsas cerradas: nada que hacer")
 const aEur = (v, cur, rate = fx) => (cur === "USD" ? v / rate : v);
 let realizado = S.ops.filter((o) => o.tipo === "venta").reduce((a, o) => a + o.res, 0);
 const nid = () => (S.ops.reduce((a, o) => Math.max(a, o.id || 0), 0) + 1);
+
+// ---------- 0) dividendos: si tenemos la acción en su fecha ex-dividendo (confirmada), se cobra ----------
+for (const x of S.pos) {
+  const d = DV[x.t]; if (!d || d.estimada || d.ex !== hoy || !(d.prox > 0) || x.dia >= hoy || (x.divs || []).includes(d.ex)) continue;
+  const bruto = aEur(x.acc * d.prox, x.cur) * (x.cur === "USD" ? 1 - CAMBIO : 1), ret = bruto * IRPF, neto = bruto - ret;
+  S.caja += neto; (x.divs = x.divs || []).push(d.ex);
+  S.ops.push({ id: nid(), f: new Date().toISOString(), tipo: "dividendo", t: x.t, n: x.n, mk: x.mk, cur: x.cur, acc: x.acc, p: d.prox, fx: rd(fx, 4),
+    importe: rd(neto), costes: 0, retencion: rd(ret), motivo: `Dividendo de ${String(d.prox).replace(".", ",")} ${x.cur === "USD" ? "$" : "€"} por acción (retención del 19%: ${String(rd(ret)).replace(".", ",")} €)` });
+  console.log("DIVIDENDO", x.t, rd(neto));
+}
 
 // ---------- 1) ventas ----------
 const vivos = await lote(S.pos.map((x) => x.y));
@@ -159,7 +170,9 @@ if (huecos > 0) {
     const macdOK = r.macd != null && r.msen != null ? r.macd - r.msen > -Math.abs(r.msen) * 0.15 : true;
     if (!macdOK) continue;
     const z = zonas(e, p), nOp = Object.values(z).filter((s) => s === "compra").length;
-    const score = Math.min(up, 0.4) + 0.01 * nOp + (r.rsi < 40 ? 0.01 : 0) - (e.mk === "US" ? 2 * CAMBIO : 0);
+    const dv = DV[e.t], exD = dv && !dv.estimada && dv.ex > hoy ? sesiones(hoy, dv.ex) : null;
+    const bonoDiv = exD != null && exD >= 1 && exD <= 5 && dv.prox > 0 ? aEur(dv.prox, e.cur) / aEur(p, e.cur) : 0; // dividendo confirmado en los próximos días: ingreso extra
+    const score = bonoDiv + Math.min(up, 0.4) + 0.01 * nOp + (r.rsi < 40 ? 0.01 : 0) - (e.mk === "US" ? 2 * CAMBIO : 0);
     cand.push({ e, p, up, tp, sl, z, nOp, score, rsi: r.rsi, dia });
   }
   cand.sort((a, b) => b.score - a.score);

@@ -151,7 +151,7 @@ button{cursor:pointer}
 .tabbar .in em{font-size:9.5px;letter-spacing:-.01em}
 .simt{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}.simt th{font-weight:600;color:var(--mut);text-align:right;padding:4px 2px}.simt th:first-child,.simt td:first-child{text-align:left}.simt td{padding:6px 2px;border-top:1px solid var(--line);text-align:right}
 .simop{padding:10px 0;border-top:1px solid var(--line);margin-top:8px}.simh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.simb{font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px}.simb.compra{color:var(--buy);border:1px solid var(--buy)}.simb.venta{color:var(--sell);border:1px solid var(--sell)}
+.simb{font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px}.simb.compra{color:var(--buy);border:1px solid var(--buy)}.simb.venta{color:var(--sell);border:1px solid var(--sell)}.simb.dividendo{color:#c99a3c;border:1px solid #c99a3c}
 .star{font-size:24px;line-height:1;color:var(--mut);vertical-align:2px;padding:0 4px}
 .seg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
 .seg-top .star{font-size:18px}
@@ -1482,7 +1482,7 @@ async function renderSim() {
   const real = ventas.reduce((a, o) => a + o.res, 0), lat = pos.reduce((a, x) => a + x.lat, 0);
   const irpf = D.reglas.irpf * Math.max(0, real), pat = D.caja + pos.reduce((a, x) => a + x.val, 0);
   const tot = pat - D.capital, neto = tot - irpf, gan = ventas.filter((o) => o.res > 0), per = ventas.filter((o) => o.res <= 0);
-  const costes = D.ops.reduce((a, o) => a + (o.costes || 0), 0);
+  const costes = D.ops.reduce((a, o) => a + (o.costes || 0), 0), divs = D.ops.filter((o) => o.tipo === "dividendo").reduce((a, o) => a + o.importe, 0);
   const media = (l) => (l.length ? l.reduce((a, o) => a + o.res, 0) / l.length : null);
   const mejor = ventas.reduce((a, o) => (!a || o.res > a.res ? o : a), null), peor = ventas.reduce((a, o) => (!a || o.res < a.res ? o : a), null);
   const fila = (k, val, c = "") => `<div><div class="l">${k}</div><div class="v num ${c}">${val}</div></div>`;
@@ -1533,6 +1533,7 @@ async function renderSim() {
         ${fila("Pérdida media", per.length ? sg(media(per)) : "—", "neg")}
         ${fila("Mejor operación", mejor ? esc(mejor.n) + " " + sg(mejor.res) : "—")}
         ${fila("Peor operación", peor ? esc(peor.n) + " " + sg(peor.res) : "—")}
+        ${fila("Dividendos cobrados (netos)", divs ? sg(divs) : "—", cl(divs))}
         ${fila("Costes pagados", eu(costes))}
         ${fila("Duración media", ventas.length ? nf(ventas.reduce((a, o) => a + (o.ses || 0), 0) / ventas.length, 1) + " sesiones" : "—")}
       </div>
@@ -1555,8 +1556,8 @@ async function renderSim() {
     </div>
     <div class="card"><b>Histórico de operaciones (${D.ops.length})</b>
       ${D.ops.length ? D.ops.slice().reverse().map((o) => `<div class="simop">
-        <div class="simh"><span><span class="simb ${o.tipo}">${o.tipo === "compra" ? "Compra" : "Venta"}</span> <b>${esc(o.n)}</b></span><span class="hero-sec">${fh(o.f)}</span></div>
-        <div class="hero-sec">${o.acc} × ${pr(o.p, o.cur)} = ${eu(o.importe)}${o.costes ? " · costes " + eu(o.costes) : ""}</div>
+        <div class="simh"><span><span class="simb ${o.tipo}">${{ compra: "Compra", venta: "Venta", dividendo: "Dividendo" }[o.tipo]}</span> <b>${esc(o.n)}</b></span><span class="hero-sec">${fh(o.f)}</span></div>
+        <div class="hero-sec">${o.acc} × ${pr(o.p, o.cur)} = ${eu(o.importe)}${o.tipo === "dividendo" ? " netos" : ""}${o.costes ? " · costes " + eu(o.costes) : ""}</div>
         ${o.tipo === "venta" ? `<div class="num ${cl(o.res)}" style="font-weight:700">${sg(o.res)} (${pct(o.pct, 2)}) · IRPF ${o.irpf >= 0 ? eu(o.irpf) : "compensa " + eu(-o.irpf)} · ${o.ses} ${o.ses === 1 ? "sesión" : "sesiones"}</div>` : ""}
         <div class="hero-sec">${esc(o.motivo)}</div></div>`).join("") : `<div class="hero-sec" style="margin-top:8px">Aún no hay operaciones. La simulación revisa el mercado cada 20 minutos con la bolsa abierta.</div>`}
     </div>
@@ -1599,6 +1600,7 @@ const AYUDA = {
      "Compra cuando el precio está claramente por debajo de su valor: al menos un 8% bajo el valor fundamental y un 3% bajo el de corto plazo, y con un objetivo combinado (40% fundamental, 40% corto plazo, 20% el resto de escenarios y analistas) que deje recorrido suficiente. No espera a la zona de oportunidad completa.",
      "Además exige que el día acompañe: que no caiga más de un 3,5%, que esté rebotando en la última media hora, RSI entre 25 y 62, MACD sin deterioro y que los analistas también vean subida. Descarta valoraciones de fiabilidad baja.",
      "Objetivo: duplicar los 3.000 € iniciales cuanto antes y seguir creciendo. Todo lo que se gana se reinvierte (interés compuesto).",
+     "Ingresos pasivos: si una acción comprada está en cartera en su fecha ex-dividendo confirmada, cobra el dividendo (con la retención del 19%) y lo reinvierte. A igualdad de condiciones, prefiere valores con un dividendo confirmado en los próximos 5 días.",
      "Hasta 4 posiciones a la vez (un 25% del patrimonio cada una), de sectores distintos y como mucho 3 en el mismo mercado; acciones enteras. Corta las pérdidas rápido (stop del 1,5–4% según lo que se mueve el valor) y deja correr las ganancias: al llegar a su objetivo o a su valor de corto plazo no vende, sino que activa un stop que sube con el precio y vende cuando retrocede desde su máximo, siempre por encima de los costes. Vende también si entra en zona de venta por fundamentales, si en 3 sesiones no ha avanzado o, como mucho, a las 10 sesiones.",
      "Costes incluidos: 1 € de comisión en cada compra y en cada venta, 0,2% de impuesto sobre transacciones financieras al comprar acciones españolas y el cambio euro/dólar de tu banco en cada conversión. El IRPF se estima al 19% de la ganancia neta: las pérdidas compensan las ganancias."]],
   ref: ["Valor de referencia", "El precio que el escenario elegido considera justo.",

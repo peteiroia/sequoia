@@ -161,7 +161,7 @@ button{cursor:pointer}
 .tabbar button.on .ti{color:#f3d58a;opacity:1;filter:drop-shadow(0 0 6px rgba(227,191,99,.55))}
 .tabbar button.on .ti svg{stroke-width:1.8}
 .tabbar button.on em{color:rgba(243,213,138,.9)}
-.aviso-legal{margin:16px 2px 8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--mut);text-align:center}
+.aviso-legal{margin:16px 2px 8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--mut);text-align:justify;text-align-last:left;hyphens:auto;-webkit-hyphens:auto}
 .aviso-legal b{color:var(--text)}
 .gi{display:inline-flex;align-items:center;justify-content:center;color:#d4ae5c;vertical-align:-5px;margin-right:6px}
 .gi svg{width:22px;height:22px}
@@ -736,7 +736,7 @@ function renderReco() {
     ${grupo("ES", "IBEX 35")}
     ${grupo("US", "EE. UU.")}
     ${grupo("MP", "Materias primas")}
-    <p class="note" style="text-align:center;margin:18px 0">Las etiquetas ✓ muestran en qué escenarios es una oportunidad cada una (recuadradas, las que has elegido). Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
+    <p class="note" style="text-align:justify;text-align-last:left;margin:18px 0">Las etiquetas ✓ muestran en qué escenarios es una oportunidad cada una (recuadradas, las que has elegido). Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
   S.w = antes;
   document.querySelectorAll(".reco-item").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
   bindMezcla();

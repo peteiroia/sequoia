@@ -246,6 +246,7 @@ try {
       if (SIN_FUND[x.t]) { E = null; base = SIN_FUND[x.t]; }
       else if (g0 === "reit") { const ocf = (fd.operatingCashflow?.raw ?? 0) * kfx; if (ocf > 0) { E = ocf * 0.75; base = `Caja de las operaciones × 0,75 (${Math.round(ocf / 1e6).toLocaleString("es-ES")} M$)`; } }
       else if (ni > 0 && fw > 0 && sh && (ni / (fw * sh) > 1.6 || ni / (fw * sh) < 0.6)) { E = Math.min(Math.sqrt(ni * fw * sh), fw * sh); base = `Beneficio prudente (${Math.round(E / 1e6).toLocaleString("es-ES")} M$): el de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) y el previsto (${Math.round((fw * sh) / 1e6).toLocaleString("es-ES")} M$) difieren mucho`; conf = "baja"; }
+      else if (ni > 0 && fw > 0 && sh && ni / (fw * sh) > 1.2) { E = fw * sh; base = `Beneficio previsto (${Math.round(E / 1e6).toLocaleString("es-ES")} M$): el de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) incluye extraordinarios`; }
       else if (ni > 0 && fw > 0 && sh) { E = (ni + fw * sh) / 2; base = `Media del beneficio de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) y del previsto (${Math.round((fw * sh) / 1e6).toLocaleString("es-ES")} M$)`; }
       else if (ni > 0) { E = ni; base = `Beneficio de 12 meses: ${Math.round(ni / 1e6).toLocaleString("es-ES")} M$`; }
       else if (fw > 0 && sh) { E = fw * sh * 0.8; base = `Sin beneficio en 12 meses; 80% del beneficio previsto (${Math.round((fw * sh) / 1e6).toLocaleString("es-ES")} M$)`; conf = "baja"; }
@@ -257,10 +258,23 @@ try {
         else if (conv < 0.5) { E *= 0.5 + conv; conf = "baja"; base += `. Recortado: solo el ${Math.round(conv * 100)}% del beneficio llega a caja`; }
       }
       if (roe != null) { const re = fd.returnOnEquity?.raw; if (re > 0) roe = Math.min(1, Math.max(0.08, re)); if (g >= roe) g = roe * 0.6; }
+      // balance y creación de valor: mucha deuda sube el riesgo; si el ROIC no supera al WACC, crecer no añade valor
+      const fu0 = fundamentales[x.t] || {};
+      if (fu0.deudaEbitda != null && fu0.deudaEbitda > 3 && !["bank", "invbank", "fin", "reit"].includes(g0)) {
+        const ex = Math.min(3, fu0.deudaEbitda - 3); r += 0.01 * ex; m = Math.min(0.45, m + 0.05); conf = "baja";
+        base += `. Riesgo extra por deuda (${String(fu0.deudaEbitda).replace(".", ",")} veces el EBITDA)`;
+      }
+      if (fu0.roic != null && fu0.wacc != null && fu0.roic < fu0.wacc + 1 && g > 0.02) { g = 0.02; base += ". Crecimiento limitado: su rentabilidad no supera su coste de capital"; }
       let fv = null, pes = null, opt = null;
       if (E > 0 && sh) {
         const f = (e_, g_, r_, gt_) => valorar(e_, roe, g_, r_, gt_) / sh;
         fv = f(E, g, r, gt); pes = f(E * 0.95, Math.max(g - 0.015, 0), r + 0.0025, gt); opt = f(E * 1.03, g + 0.01, r - 0.0025, gt);
+      }
+      // contraste con los analistas: el valor no puede superar en más de un 10% su precio objetivo más alto
+      const an0 = analistas[x.t];
+      if (fv && an0 && an0.hi > 0 && an0.n >= 5 && fv > an0.hi * 1.1) {
+        const k0 = (an0.hi * 1.1) / fv; fv *= k0; pes *= k0; opt *= k0; conf = "baja";
+        base += `. Limitado al objetivo más alto de ${an0.n} analistas (+10%)`;
       }
       const cur = pr.currency || "USD";
       const e = { t: x.t, y: x.t, n: x.n, mk: "US", cur: cur === "USD" ? "USD" : "USD", sec: SECN[x.gs] || x.gs, sub: x.gi, auto: 1,

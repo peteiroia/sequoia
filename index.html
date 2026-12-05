@@ -1086,15 +1086,17 @@ const cambio = (v, de, a) => { if (de === a || v == null) return v; const fx = S
 function calcPos(c) {
   const e = emp(c.t); if (!e) return null;
   const mon = c.mon || "EUR"; // moneda en la que se pagó la compra (los bancos españoles dan el precio medio en euros)
-  // ajuste opcional al banco: cuadra su valoración (su cambio €/$ y su precio) con la de la app
-  const p = (precio(e) == null ? c.precioCompra : cambio(precio(e), e.cur, mon)) * (c.ajuste > 0 ? c.ajuste : 1);
+  // ajuste del banco: el de la compra si lo tiene; si no, el general de cambio de moneda (solo cuando hay cambio €/$)
+  const ajG = 1 + store.get("sq-ajfx", -1.1657) / 100, conCambio = mon !== e.cur;
+  const aj = c.ajuste > 0 ? c.ajuste : conCambio ? ajG : 1;
+  const p = (precio(e) == null ? c.precioCompra : cambio(precio(e), e.cur, mon)) * aj;
   const ref = fechaP(e) ? Date.parse(fechaP(e)) : Date.now();
   const anios = Math.max(0, (ref - Date.parse(c.fecha)) / (365.25 * 864e5));
   const valor = c.acciones * p, coste = c.acciones * c.precioCompra + (c.comCompra || 0);
   const custodia = ((c.custEur || 0) + valor * (c.custPct || 0) / 100) * anios;
   const neto = valor - coste - custodia - (c.comVenta || 0) + (c.divs || 0);
   const bruto = valor - c.acciones * c.precioCompra; // como lo muestra el banco: valor actual − acciones × precio medio
-  return { e, p, mon, bruto, pctB: c.precioCompra ? (bruto / (c.acciones * c.precioCompra)) * 100 : 0, valor, coste, custodia, neto, pctN: coste ? (neto / coste) * 100 : 0, z: zona(p, e),
+  return { e, p, mon, aj, bruto, pctB: c.precioCompra ? (bruto / (c.acciones * c.precioCompra)) * 100 : 0, valor, coste, custodia, neto, pctN: coste ? (neto / coste) * 100 : 0, z: zona(p, e),
     equilibrio: c.acciones ? (coste + custodia + (c.comVenta || 0) - (c.divs || 0)) / c.acciones : 0 };
 }
 // ---------- PIN de la cartera (cada móvil tiene la suya; nunca sale del teléfono) ----------
@@ -1163,7 +1165,7 @@ function renderCartera() {
         ${gauge(r.e, r.p)}
         <div class="pos-grid">
           <div><div class="l">Precio actual de la acción</div><div class="v num">${money(r.p, r.mon)}</div></div>
-          <div><div class="l">Valor actual${c.ajuste > 0 ? " · ajustado a tu banco" : ""}</div><div class="v num money">${money(r.valor, r.mon, 2)}</div></div>
+          <div><div class="l">Valor actual${r.aj !== 1 ? ` · ajuste banco ${(r.aj - 1) * 100 > 0 ? "+" : ""}${nf((r.aj - 1) * 100, 2)}%` : ""}</div><div class="v num money">${money(r.valor, r.mon, 2)}</div></div>
           <div><div class="l">Neto si vendes</div><div class="v num money ${r.neto >= 0 ? "pos" : "neg"}">${(r.neto >= 0 ? "+" : "") + money(r.neto, r.mon, 0)} · ${pct(r.pctN, 1)}</div></div>
           <div><div class="l">Custodia</div><div class="v num money">${money(r.custodia, r.mon, 2)}</div></div>
           <div><div class="l">Equilibrio</div><div class="v num money">${money(r.equilibrio, r.mon)}</div></div>
@@ -1177,6 +1179,11 @@ function renderCartera() {
       <div class="row-btns"><button class="btn gold full" id="b-push">${subOK ? "Avisos activados · actualizar" : "Activar avisos"}</button></div>
     </div>` : ""}
     <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>Cambio euro/dólar de tu banco</b>
+        <p class="note" style="margin:4px 0 0">Ajuste que aplica tu banco al pasar dólares a euros (su margen). Se aplica a las compras en euros de valores en dólares que no tengan uno propio.</p></div>
+        <button class="btn" id="b-ajfx" style="white-space:nowrap">${(store.get("sq-ajfx", -1.1657) > 0 ? "+" : "") + nf(store.get("sq-ajfx", -1.1657), 2)} %</button></div>
+    </div>
+    <div class="card">
       <b>Copia de seguridad</b>
       <p class="note">Tu cartera vive solo en este iPhone. Guarda una copia por si cambias de móvil o borras Safari.</p>
       <div class="row-btns"><button class="btn" id="b-exp">Guardar copia</button><button class="btn" id="b-imp">Recuperar copia</button></div>
@@ -1188,6 +1195,9 @@ function renderCartera() {
     S.cart = S.cart.filter((c) => c.id !== b.dataset.del); guardar(); render(); }; });
   if ($("#b-push")) $("#b-push").onclick = activarAvisos;
   $("#b-exp").onclick = exportar;
+  $("#b-ajfx").onclick = () => { const v = prompt("Ajuste de cambio de tu banco en % (por ejemplo -1,17). Escribe 0 para no aplicar ninguno.", String(store.get("sq-ajfx", -1.1657)).replace(".", ","));
+    if (v == null) return; const x = parseFloat(v.replace(",", ".")); if (!isFinite(x) || Math.abs(x) > 10) return toast("Escribe un porcentaje entre -10 y 10");
+    store.set("sq-ajfx", x); renderCartera(); toast("Ajuste guardado"); };
   $("#b-imp").onclick = () => $("#f-imp").click();
   $("#f-imp").onchange = importar;
 }
@@ -1210,6 +1220,7 @@ function formulario(c) {
       <label>Custodia (% anual)<input name="custPct" type="number" step="any" min="0" inputmode="decimal" value="${c.custPct}" placeholder="0"></label>
       <label>Comisión de venta prevista<input name="comVenta" type="number" step="any" min="0" inputmode="decimal" value="${c.comVenta}" placeholder="0"></label>
       <label>Dividendos cobrados<input name="divs" type="number" step="any" min="0" inputmode="decimal" value="${c.divs}" placeholder="0"></label>
+      <label>Ajuste de cambio del banco (%)<input name="ajpct" type="number" step="any" inputmode="decimal" value="${c.ajuste > 0 ? +((c.ajuste - 1) * 100).toFixed(3) : ""}" placeholder="General: ${nf(store.get("sq-ajfx", -1.1657), 2)}"></label>
       <label class="full">Valor actual que te muestra tu banco (opcional)<input name="banco" type="number" step="any" min="0" inputmode="decimal" placeholder="${c.ajuste > 0 ? "Ajustado · escribe otro valor para recalcular" : "Ej.: 5184, para que coincida con tu banco"}"></label>
       ${AVISOS_ON ? `<label class="full chk"><input type="checkbox" name="avisar" ${c.avisar ? "checked" : ""}>🔔 Avisarme si entra en zona de compra o de venta</label>` : `<input type="hidden" name="avisar" value="${c.avisar ? "1" : ""}">`}
       <p class="note full" style="margin:0">Precio, comisiones, custodia y dividendos en la moneda en la que pagaste. Si compraste un valor de EE. UU. en euros, el resultado incluye el efecto del cambio euro/dólar. Con IVA si tu banco lo cobra. Si compraste en varias veces, apunta cada compra por separado.</p>
@@ -1226,6 +1237,8 @@ function formulario(c) {
     if (!(row.acciones > 0 && row.precioCompra > 0 && /^\d{4}-\d\d-\d\d$/.test(row.fecha))) { toast("Revisa acciones, precio y fecha"); return; }
     // ajuste al banco: factor entre su valoración y la de la app con los datos de hoy
     row.ajuste = c.ajuste || 0;
+    const ap = parseFloat(String(f.get("ajpct") || "").replace(",", "."));
+    if (String(f.get("ajpct") || "").trim() === "") row.ajuste = 0; else if (isFinite(ap)) row.ajuste = 1 + ap / 100;
     const vb = n("banco"), eb = emp(row.t);
     if (vb > 0 && eb && precio(eb) != null) { const pa = cambio(precio(eb), eb.cur, row.mon); if (pa > 0) row.ajuste = vb / (row.acciones * pa); }
     if (row.ajuste && (row.ajuste < 0.8 || row.ajuste > 1.25)) { toast("Ese valor no cuadra con la cotización: revisa acciones y moneda"); row.ajuste = 0; return; }

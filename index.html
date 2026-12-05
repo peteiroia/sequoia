@@ -209,6 +209,17 @@ button{cursor:pointer}
 .div-fechas div{background:var(--card2);border-radius:14px;padding:10px 12px}
 .div-fechas span{display:block;font-size:11.5px;color:var(--mut)}.div-fechas b{display:block;font-size:17px;margin-top:2px}.div-fechas small{font-size:11px;color:var(--mut)}
 .dv-row .nm small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+.rango-op{padding:12px 14px;border-radius:14px;background:var(--card2);margin-bottom:12px;font-size:14px;line-height:1.5}
+.rango-op b:first-child{display:block;margin-bottom:2px}.rango-op small{display:block;color:var(--mut);margin-top:2px}
+.rango-op.si{background:rgba(34,211,166,.12)}.rango-op.si small{color:var(--buy);font-weight:600}
+.fund summary{display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;list-style:none}
+.fund summary::-webkit-details-marker{display:none}
+.fund[open] summary{margin-bottom:10px}
+.fi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fi{background:var(--card2);border-radius:14px;padding:10px 12px;border:1px solid transparent}
+.fi span{display:block;font-size:11.5px;color:var(--mut);line-height:1.3}.fi b{display:block;font-size:16px;margin-top:4px}
+.fi.bien{border-color:rgba(34,211,166,.45)}.fi.bien b{color:var(--buy)}
+.fi.mal{border-color:rgba(255,90,110,.45)}.fi.mal b{color:var(--sell)}
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -393,7 +404,8 @@ const MON = { EUR: { s: "€", n: "Euro" }, USD: { s: "$", n: "Dólar" } };
 const AVISOS_ON = false; // avisos desactivados por ahora
 const RANGES = { "1S": 5, "1M": 22, "1A": 252, "2A": 504, "3A": 756, "5A": 1260 };
 const COL = { compra: "#22d3a6", venta: "#ff5a6e", justo: "#ffb547" };
-const TXT = { compra: "Zona de compra", venta: "Zona de venta", justo: "Valor justo" };
+const TXT = { compra: "Oportunidad de compra", venta: "Venta", justo: "Mantener" };
+const TXTC = { compra: "Oportunidad", venta: "Venta", justo: "Mantener" };
 
 // ---------- utilidades ----------
 const nf = (v, d = 2) => { if (v == null || !isFinite(v)) return "—";
@@ -470,9 +482,9 @@ function tec(e) {
   if (TC[e.t]) return TC[e.t];
   const R0 = S.res[e.t];
   if (!S.ser[e.t] && R0) { // sin la serie cargada: indicadores del resumen diario
-    const { m50, m200, rsi, sig, p } = R0, vt = m50 && m200 ? (m50 + m200) / 2 : m50 || null;
+    const { m50, m200, rsi, sig, p, macd, msen } = R0, vt = m50 && m200 ? (m50 + m200) / 2 : m50 || null;
     const tend = m200 == null ? null : p > m200 && m50 > m200 ? "alcista" : p < m200 && m50 < m200 ? "bajista" : "lateral";
-    return (TC[e.t] = { m50, m200, rsi, vt, tend, sig, sma200: () => null, vtAt: () => null });
+    return (TC[e.t] = { m50, m200, rsi, vt, tend, sig, macd, msen, sma200: () => null, vtAt: () => null });
   }
   const s = serie(e.t).map((x) => x[1]);
   const cs = [0]; s.forEach((v) => cs.push(cs[cs.length - 1] + v));
@@ -492,7 +504,12 @@ function tec(e) {
   // volatilidad a 6 meses (desviación típica de las rentabilidades diarias del último año × √126)
   let sig = null; if (s.length > 60) { const r = []; for (let i = Math.max(1, s.length - 252); i < s.length; i++) r.push(Math.log(s[i] / s[i - 1]));
     const mu = r.reduce((a, b) => a + b, 0) / r.length; sig = Math.sqrt(r.reduce((a, b) => a + (b - mu) ** 2, 0) / (r.length - 1)) * Math.sqrt(126); }
-  return (TC[e.t] = { m50, m200, rsi, vt, tend, sig, sma200: (i) => smaI(i, 200), vtAt: (i) => { const a = smaI(i, 50), b = smaI(i, 200); return a && b ? (a + b) / 2 : a; } });
+  // MACD (12, 26, 9): diferencia entre medias exponenciales de 12 y 26 sesiones, y su señal de 9
+  let macd = null, msen = null;
+  if (s.length > 60) { const ema = (n) => { const k = 2 / (n + 1); let e0 = s[0]; return s.map((v) => (e0 = v * k + e0 * (1 - k))); };
+    const a = ema(12), b = ema(26), m = a.map((v, i) => v - b[i]); let sg = m[0]; const sl = m.map((v) => (sg = v * 0.2 + sg * 0.8));
+    macd = m[m.length - 1]; msen = sl[sl.length - 1]; }
+  return (TC[e.t] = { m50, m200, rsi, vt, tend, sig, macd, msen, sma200: (i) => smaI(i, 200), vtAt: (i) => { const a = smaI(i, 50), b = smaI(i, 200); return a && b ? (a + b) / 2 : a; } });
 }
 // Valor de referencia = mezcla fundamental/técnico según el peso elegido
 function ref(e, peso = S.w) {
@@ -533,6 +550,7 @@ async function cargar() {
   S.aviso = await j("data/aviso.json");
   S.news = await j("data/noticias.json");
   S.dv = ((await j("data/dividendos.json")) || {}).datos || {};
+  S.fu = ((await j("data/fundamentales.json")) || {}).datos || {};
   const ya = new Set(v.empresas.map((e) => e.t));
   v.empresas = v.empresas.concat(((au && au.empresas) || []).filter((e) => !ya.has(e.t)));
   S.val = v; S.idx = Object.fromEntries(v.empresas.map((e) => [e.t, e]));
@@ -579,8 +597,8 @@ function renderMercado() {
     <div class="volver"><button data-ir="inicio">‹ Inicio</button><b>${S.tab === "us" ? (S.ix === "todas" ? "EE. UU." : S.ix === "NDX" ? '<i class="gi">' + ICO.NDX + "</i>Nasdaq 100" : '<i class="gi">' + ICO.SP + "</i>S&P 500") : '<i class="gi">' + ICO[S.tab] + "</i>" + NOMMK[S.tab]}</b></div>
     ${climaHTML()}
     <div class="pills">
-      <button class="pill buy" data-z="compra"><span class="n num">${n.compra}</span><span class="l">Compra ›</span></button>
-      <button class="pill fair" data-z="justo"><span class="n num">${n.justo}</span><span class="l">Valor justo ›</span></button>
+      <button class="pill buy" data-z="compra"><span class="n num">${n.compra}</span><span class="l">Oportunidad ›</span></button>
+      <button class="pill fair" data-z="justo"><span class="n num">${n.justo}</span><span class="l">Mantener ›</span></button>
       <button class="pill sell" data-z="venta"><span class="n num">${n.venta}</span><span class="l">Venta ›</span></button>
     </div>
     ${S.tab === "us" ? `<div class="ranges" style="margin-bottom:14px">${Object.entries(IXN).map(([k, n]) => `<button data-ix="${k}" class="${k === S.ix ? "on" : ""}">${n}</button>`).join("")}</div>` : ""}
@@ -600,13 +618,14 @@ function renderMercado() {
       ${gauge(e, p)}
     </div>
     ${previsionHTML(e)}
+    ${fundHTML(e)}
     ${divFichaHTML(e)}
     ${escenariosHTML(e)}
     <div class="card">
       <div class="ranges">${Object.keys(RANGES).map((k) => `<button data-r="${k}" class="${k === S.range ? "on" : ""}">${k}</button>`).join("")}</div>
       <div class="chart" id="chart"><canvas id="cv"></canvas><div class="tip num" id="tip"></div></div>
       <div class="hint">Desliza el dedo para moverte en el tiempo · toca para ver el precio · las franjas siguen el valor de cada fecha</div>
-      <div class="legend"><span><i style="background:rgba(255,90,110,.35)"></i>Venta</span><span><i style="background:rgba(255,181,71,.35)"></i>Valor justo</span><span><i style="background:rgba(34,211,166,.35)"></i>Compra</span><span><i style="background:#fff;height:2px"></i>Valor de referencia</span>${S.w > 0 ? '<span><i style="background:rgba(125,170,255,.9);height:2px"></i>Media 200 sesiones</span>' : ""}</div>
+      <div class="legend"><span><i style="background:rgba(255,90,110,.35)"></i>Venta</span><span><i style="background:rgba(255,181,71,.35)"></i>Mantener</span><span><i style="background:rgba(34,211,166,.35)"></i>Oportunidad</span><span><i style="background:var(--text);height:2px"></i>Valor de referencia</span>${S.w > 0 ? '<span><i style="background:rgba(125,170,255,.9);height:2px"></i>Media 200 sesiones</span>' : ""}</div>
     </div>
     <div class="card">
       <div class="stats">
@@ -618,6 +637,7 @@ function renderMercado() {
         <div class="stat" data-i="tec"><div class="l">Valor técnico <span class="ii">ⓘ</span></div><div class="v num">${tec(e).vt ? money(tec(e).vt, e.cur) : "—"}</div></div>
         <div class="stat" data-i="tend"><div class="l">Tendencia <span class="ii">ⓘ</span></div><div class="v" style="color:${{ alcista: "var(--buy)", bajista: "var(--sell)", lateral: "var(--fair)" }[tec(e).tend] || "var(--mut)"}">${tec(e).tend ? { alcista: "▲ Alcista", bajista: "▼ Bajista", lateral: "◆ Lateral" }[tec(e).tend] : "—"}</div></div>
         <div class="stat" data-i="rsi"><div class="l">RSI (14) <span class="ii">ⓘ</span></div><div class="v num" style="color:${tec(e).rsi > 70 ? "var(--sell)" : tec(e).rsi < 30 ? "var(--buy)" : "var(--text)"}">${tec(e).rsi == null ? "—" : nf(tec(e).rsi, 0) + (tec(e).rsi > 70 ? " · sobrecompra" : tec(e).rsi < 30 ? " · sobreventa" : "")}</div></div>
+        <div class="stat" data-i="macd"><div class="l">MACD (12, 26, 9) <span class="ii">ⓘ</span></div><div class="v num" style="color:${tec(e).macd == null ? "var(--text)" : tec(e).macd > tec(e).msen ? "var(--buy)" : "var(--sell)"}">${tec(e).macd == null ? "—" : (tec(e).macd > tec(e).msen ? "▲ alcista" : "▼ bajista") + " · " + nf(tec(e).macd, Math.abs(tec(e).macd) < 1 ? 3 : 2)}</div></div>
 
       </div>
       <p class="note">${esc(e.base)}. Riesgo: ${esc(e.risk)}.<span class="conf">Fiabilidad ${esc(e.conf)}</span></p>
@@ -680,7 +700,7 @@ function escenariosHTML(e) {
       return `<button class="esc-row ${x.w === S.w ? "on" : ""}" data-w="${x.w}">
         <span class="dot" style="background:${sin ? "var(--dim)" : COL[z]}"></span>
         <span class="nm"><b>${x.n} <span class="ii" data-ie="${x.w}" style="padding:4px">ⓘ</span></b><small>${x.w === -1 ? (r.na ? (e.mk === "MP" ? "no aplica a materias primas" : "sin datos todavía") : "objetivo medio" + (r.an.n ? " · " + r.an.n + " analistas" : "")) : x.d}</small></span>
-        <span class="num" style="text-align:right"><b>${sin ? "—" : money(r.v, e.cur)}</b><small style="display:block;color:${sin ? "var(--dim)" : COL[z]}">${d == null ? "sin datos" : "reval. " + pct(-d / (1 + d / 100) , 0)}</small></span>
+        <span class="num" style="text-align:right"><b>${sin ? "—" : money(r.v, e.cur)}</b><small style="display:block;color:${sin ? "var(--dim)" : COL[z]}">${d == null ? "sin datos" : TXTC[z] + " · reval. " + pct(-d / (1 + d / 100), 0)}</small></span>
       </button>`; }).join("")}</div></div>`;
 }
 // En qué se basa cada escenario y de dónde salen los datos
@@ -854,8 +874,8 @@ function renderFav() {
   $("#view").innerHTML = l.length ? `
     ${climaHTML()}
     <div class="pills">
-      <div class="pill buy"><span class="n num">${n.compra}</span><span class="l">Compra</span></div>
-      <div class="pill fair"><span class="n num">${n.justo}</span><span class="l">Valor justo</span></div>
+      <div class="pill buy"><span class="n num">${n.compra}</span><span class="l">Oportunidad</span></div>
+      <div class="pill fair"><span class="n num">${n.justo}</span><span class="l">Mantener</span></div>
       <div class="pill sell"><span class="n num">${n.venta}</span><span class="l">Venta</span></div>
     </div>
     <div class="card" style="padding:12px 14px"><b>Seguimiento</b> <span class="hero-sec">· precio real frente a los 6 valores de referencia</span>
@@ -868,6 +888,41 @@ function renderFav() {
   document.querySelectorAll("[data-segr]").forEach((b) => b.onclick = () => { S.segR = b.dataset.segr; store.set("sq-segR", S.segR); renderFav(); });
   document.querySelectorAll("[data-seg]").forEach((cv) => { const e = emp(cv.dataset.seg); dibujarSeg(cv, e);
     if (!S.ser[e.t]) cargarSerie(e.t).then(() => { if (S.tab === "fav") dibujarSeg(cv, e); }); });
+}
+
+// ---------- análisis fundamental en profundidad ----------
+function fundHTML(e) {
+  const f = S.fu?.[e.t], r = ref(e), p = precio(e), pv = prevision(e);
+  // Rango de oportunidad del escenario elegido
+  const op = !r.na && p != null ? (() => {
+    const fuerte = pv ? pv.pes * (1 - e.m) : null, n = p < (fuerte ?? -1) ? 2 : p < r.buy ? 1 : 0;
+    return `<div class="rango-op ${n ? "si" : ""}"><b>Rango de oportunidad</b>
+      <div>Oportunidad por debajo de <b class="num">${money(r.buy, e.cur)}</b>${fuerte ? ` · muy clara por debajo de <b class="num">${money(fuerte, e.cur)}</b>` : ""}</div>
+      <small>${n === 2 ? "✓ Ahora mismo está en oportunidad muy clara" : n === 1 ? "✓ Ahora mismo está en oportunidad" : `Le falta bajar un ${nf((1 - r.buy / p) * 100, 1)}% para entrar`} · escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}</small></div>`; })() : "";
+  if (e.mk === "MP") return op ? `<div class="card">${op}</div>` : "";
+  if (!f) return op ? `<div class="card">${op}<p class="note" style="margin:8px 0 0">Los indicadores en profundidad llegan con la próxima actualización diaria.</p></div>` : "";
+  const banco = /Banca|Banks|Seguros|Finanzas|Financ/i.test(e.sec || "") || f.evEbitda == null && f.deudaEbitda == null;
+  const V = (v, buenoSi, maloSi) => (v == null ? "" : buenoSi(v) ? "bien" : maloSi(v) ? "mal" : "");
+  const I = [];
+  const add = (k, n, v, txt, cl) => I.push(`<div class="fi ${cl}" data-i="${k}"><span>${n} <span class="ii">ⓘ</span></span><b class="num">${v == null ? "—" : txt}</b></div>`);
+  if (!banco) add("roic", "ROIC frente a WACC", f.roic, `${nf(f.roic, 1)}% vs ${nf(f.wacc, 1)}%`, f.roic == null || f.wacc == null ? "" : f.roic > f.wacc + 2 ? "bien" : f.roic < f.wacc ? "mal" : "");
+  add("fcfy", "Rentabilidad de la caja libre", f.fcfY, `${nf(f.fcfY, 1)}%`, V(f.fcfY, (v) => v > 6, (v) => v < 3));
+  add("pfcf", "Precio / caja libre (P/FCF)", f.pfcf, `${nf(f.pfcf, 1)}×`, V(f.pfcf, (v) => v < 15, (v) => v > 30));
+  if (!banco) add("evfcf", "EV / caja libre", f.evfcf, `${nf(f.evfcf, 1)}×`, V(f.evfcf, (v) => v < 15, (v) => v > 30));
+  add("conv", "Conversión de beneficio en caja", f.conv, `${nf(f.conv, 0)}%`, V(f.conv, (v) => v >= 90, (v) => v < 60));
+  add("per", "PER (12 meses / previsto)", f.per ?? f.perF, `${f.per != null ? nf(f.per, 1) : "—"} / ${f.perF != null ? nf(f.perF, 1) : "—"}`, V(f.perF ?? f.per, (v) => v > 0 && v < 15, (v) => v > 25 || v <= 0));
+  add("peg", "PEG (PER ÷ crecimiento)", f.peg, nf(f.peg, 2), V(f.peg, (v) => v > 0 && v < 1, (v) => v > 2 || v <= 0));
+  if (!banco) add("evebitda", "EV / EBITDA", f.evEbitda, `${nf(f.evEbitda, 1)}×`, V(f.evEbitda, (v) => v > 0 && v < 10, (v) => v > 15 || v <= 0));
+  if (!banco) add("deuda", "Deuda neta / EBITDA", f.deudaEbitda, f.deudaEbitda < 0 ? "caja neta" : `${nf(f.deudaEbitda, 2)}×`, V(f.deudaEbitda, (v) => v < 1.5, (v) => v > 3));
+  add("roe", "ROE (rentabilidad del capital)", f.roe, `${nf(f.roe, 1)}%`, V(f.roe, (v) => v > 15, (v) => v < 8));
+  add("margen", "Margen neto", f.margen, `${nf(f.margen, 1)}%`, V(f.margen, (v) => v > 15, (v) => v < 5));
+  add("crec", "Crecimiento (beneficio / ventas)", f.crec ?? f.crecV, `${f.crec != null ? pct(f.crec, 0) : "—"} / ${f.crecV != null ? pct(f.crecV, 0) : "—"}`, V(f.crec ?? f.crecV, (v) => v > 10, (v) => v < 0));
+  const nb = (I.join("").match(/class="fi bien"/g) || []).length, nm = (I.join("").match(/class="fi mal"/g) || []).length;
+  return `<div class="card">${op}
+    <details class="fund"><summary><b>Análisis fundamental en profundidad</b><span class="hero-sec">${nb} a favor · ${nm} en contra ›</span></summary>
+      <div class="fi-grid">${I.join("")}</div>
+      <p class="note" style="margin:10px 0 0">Verde: favorable · rojo: desfavorable · sin color: neutro. ${banco ? "En bancos y aseguradoras no se usan EBITDA, deuda/EBITDA ni ROIC. " : ""}Fuente: Yahoo Finance (últimos 12 meses), calculado cada día.</p>
+    </details></div>`;
 }
 
 // ---------- dividendos ----------
@@ -1007,7 +1062,7 @@ function verClima(tipo) {
 }
 
 function verZona(z) {
-  const nom = { compra: "En zona de compra", justo: "En valor justo", venta: "En zona de venta" }[z];
+  const nom = { compra: "Oportunidad de compra", justo: "Mantener", venta: "Venta" }[z];
   const l = mercado().filter((e) => zona(precio(e), e) === z);
   $("#sheet-body").innerHTML = `<h3 style="color:${COL[z]}">${nom} · ${l.length}</h3>
     <p class="hero-sec" style="margin:-8px 0 14px">${NOMMK[S.tab]} · escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}</p>
@@ -1412,6 +1467,19 @@ const AYUDA = {
     ["Compara la fuerza de los días de subida con la de los días de bajada en las últimas 14 sesiones y lo resume en un número de 0 a 100.",
      "Más de 70: sobrecompra. Ha subido muy deprisa y es frecuente una pausa o una corrección. Menos de 30: sobreventa. Ha caído muy deprisa y es frecuente un rebote. Entre 30 y 70: zona neutral.",
      "Ojo: en tendencias fuertes puede quedarse semanas por encima de 70 o por debajo de 30. Es un dato de apoyo; no cambia las zonas de compra y venta."]],
+  macd: ["MACD (12, 26, 9)", "Indica si el impulso del precio está acelerando al alza o a la baja.", ["Es la diferencia entre dos medias exponenciales de la cotización (de 12 y 26 sesiones). Su «señal» es la media de 9 sesiones del propio MACD.", "▲ Alcista: el MACD está por encima de su señal, el impulso reciente es comprador. ▼ Bajista: por debajo, el impulso es vendedor. Los cruces entre ambas líneas se usan como aviso de cambio de tendencia.", "Funciona mejor en tendencias claras; en mercados laterales da muchas señales falsas. Es un dato de apoyo: no cambia las zonas de compra y venta."]],
+  roic: ["ROIC frente a WACC", "Si la empresa gana más con su capital de lo que le cuesta ese capital.", ["ROIC = beneficio operativo después de impuestos ÷ capital invertido (fondos propios + deuda − caja). WACC = coste medio del capital, mezclando lo que exigen los accionistas y el coste de la deuda.", "Si el ROIC supera al WACC, cada euro reinvertido crea valor; si queda por debajo, lo destruye. Un ROIC alto y estable durante años suele indicar ventajas competitivas difíciles de copiar.", "Verde: ROIC más de 2 puntos por encima del WACC. Rojo: por debajo del WACC."]],
+  fcfy: ["Rentabilidad de la caja libre", "Cuánto dinero libre genera la empresa por cada 100 € que vale en bolsa.", ["Caja libre (FCF) = caja de las operaciones − inversiones necesarias. Es el efectivo real que queda para dividendos, recompras o reducir deuda, y es más difícil de maquillar que el beneficio contable.", "Verde: más del 6%. Rojo: menos del 3% (se paga caro cada euro de caja)."]],
+  pfcf: ["Precio / caja libre (P/FCF)", "Cuántos años de caja libre cuesta la empresa entera.", ["Capitalización ÷ caja libre anual. Muchos inversores institucionales lo prefieren al PER porque el efectivo es más fiable que el beneficio contable.", "Verde: menos de 15 veces. Rojo: más de 30."]],
+  evfcf: ["EV / caja libre", "Como el P/FCF, pero contando también la deuda.", ["EV (valor de empresa) = capitalización + deuda − caja: lo que costaría comprar la empresa entera con sus deudas. Dividido entre la caja libre anual.", "Penaliza a las empresas muy endeudadas, que con el P/FCF podrían parecer baratas. Verde: menos de 15. Rojo: más de 30."]],
+  conv: ["Conversión de beneficio en caja", "Qué parte del beneficio contable llega de verdad a la caja.", ["Caja libre ÷ beneficio neto. Si se acerca o supera el 100%, el beneficio es «de calidad». Si es mucho menor, parte del beneficio son ajustes contables, cobros pendientes o necesita mucha inversión.", "Verde: 90% o más. Rojo: menos del 60%."]],
+  per: ["PER", "Cuántos años de beneficio cuesta la acción.", ["Precio ÷ beneficio por acción. Se muestra el de los últimos 12 meses y el previsto por los analistas para el próximo año.", "Un PER bajo puede ser una trampa si los beneficios van a caer, por eso conviene mirarlo junto al crecimiento (PEG) y la deuda. Verde: menos de 15. Rojo: más de 25 o negativo."]],
+  peg: ["PEG", "El PER ajustado al crecimiento.", ["PER ÷ crecimiento anual esperado del beneficio. Permite comparar empresas que crecen a ritmos muy distintos: un PER de 30 puede ser razonable si el beneficio crece un 30% al año.", "Verde: menos de 1 (barata para lo que crece). Rojo: más de 2."]],
+  evebitda: ["EV / EBITDA", "Lo que cuesta la empresa con su deuda frente a su beneficio operativo antes de amortizaciones.", ["Muy usado para comparar empresas con distinta deuda o impuestos, sobre todo en industria, energía o telecomunicaciones. No sirve para bancos.", "Verde: menos de 10. Rojo: más de 15."]],
+  deuda: ["Deuda neta / EBITDA", "Cuántos años tardaría en pagar su deuda con lo que genera.", ["(Deuda − caja) ÷ EBITDA. Mide la fortaleza del balance: con mucha deuda, una mala racha puede obligar a ampliar capital o recortar dividendo.", "Verde: menos de 1,5 años (o caja neta). Rojo: más de 3."]],
+  roe: ["ROE", "Rentabilidad que obtiene la empresa sobre el dinero de sus accionistas.", ["Beneficio neto ÷ fondos propios. Útil sobre todo en bancos. Un ROE alto con poca deuda es señal de buen negocio; con mucha deuda, puede estar inflado.", "Verde: más del 15%. Rojo: menos del 8%."]],
+  margen: ["Margen neto", "Cuánto beneficio queda de cada 100 € que vende.", ["Beneficio neto ÷ ventas. Márgenes altos y estables suelen indicar poder de fijar precios.", "Verde: más del 15%. Rojo: menos del 5%."]],
+  crec: ["Crecimiento", "Cómo han crecido el beneficio y las ventas en el último año.", ["Variación frente al mismo periodo del año anterior. Sirve para comprobar si los múltiplos (PER, P/FCF) están justificados.", "Verde: más del 10%. Rojo: negativo."]],
   precio: ["Cotización", "Último precio de cierre del mercado.",
     ["Se descarga de Yahoo Finance cada día laborable después del cierre: la Bolsa de Madrid cierra a las 17:35 y Wall Street a las 22:00 (hora de España). Durante la sesión no se actualiza.",
      "El % de al lado compara ese precio con el valor de referencia del escenario elegido: en negativo, por debajo de su valor; en positivo, por encima."]],

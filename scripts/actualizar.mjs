@@ -108,6 +108,7 @@ for (const [k, sym] of [["vix", "^VIX"], ["sp", "^GSPC"], ["ndx", "^NDX"], ["ibe
 const anPrev = await leer("data/analistas.json", {});
 let analistas = anPrev.datos || {};
 const dividendos = (await leer("data/dividendos.json", {})).datos || {};
+const fundamentales = (await leer("data/fundamentales.json", {})).datos || {};
 const anHist = anPrev.hist || {}; // historia del precio objetivo medio (un punto cada vez que cambia)
 let historial = (await leer("data/historial.json", {})).datos || {};
 const auto = [];
@@ -182,26 +183,53 @@ try {
     if (m > 0) { analistas[t] = { m: r3(m), n: fd?.numberOfAnalystOpinions?.raw || null, hi: fd?.targetHighPrice?.raw ?? null, lo: fd?.targetLowPrice?.raw ?? null }; anOk++; }
   };
 
-  // 2a) valores con valoración propia (IBEX, S&P 100 y no cotizadas)
-  for (const e of val.empresas) {
-    if (e.mk === "MP") continue;
-    try { const j = await getJSON(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(e.y)}?modules=financialData,summaryDetail,calendarEvents&${C}`, H);
-      const q0 = j?.quoteSummary?.result?.[0] || {}; anotarAnalistas(e.t, q0.financialData); anotarDiv(e.t, e.y, q0); } catch {}
-    try { historia(e.t, e.fv, await beneficios(e.y), val.fecha_valoracion); } catch {}
-    await espera(120);
-  }
-
   // tipos de cambio para empresas que presentan resultados en otra moneda (p. ej. PDD en yuanes)
   const FXC = {};
   const fxA = async (de, a) => { if (!de || !a || de === a) return 1; const k = de + a; if (FXC[k] != null) return FXC[k];
     try { const s = await yahoo(`${de}${a}=X`); FXC[k] = s[s.length - 1][1]; } catch { FXC[k] = null; } return FXC[k]; };
+
+  // Indicadores fundamentales en profundidad (ROIC frente a WACC, caja libre, múltiplos y deuda)
+  const anotarFund = async (t, q, r) => {
+    const fd = q.financialData || {}, ks = q.defaultKeyStatistics || {}, sd = q.summaryDetail || {}, pr = q.price || {};
+    const v = (o) => (o && isFinite(o.raw) ? o.raw : null);
+    const cur = pr.currency || sd.currency || "USD", fin = fd.financialCurrency || cur, k = (await fxA(fin, cur)) ?? null;
+    const mc = v(pr.marketCap) ?? v(sd.marketCap), ev = v(ks.enterpriseValue);
+    const fcf = v(fd.freeCashflow), ocf = v(fd.operatingCashflow), ebitda = v(fd.ebitda), deuda = v(fd.totalDebt), caja = v(fd.totalCash);
+    const ventas = v(fd.totalRevenue), mOp = v(fd.operatingMargins), ni = v(ks.netIncomeToCommon), bv = v(ks.bookValue), sh = v(ks.sharesOutstanding);
+    const eb = mOp != null && ventas ? mOp * ventas : null; // beneficio operativo (EBIT)
+    const fondos = bv != null && sh ? bv * sh : null;
+    const capInv = fondos != null && deuda != null ? fondos + deuda - (caja || 0) : null;
+    const roic = eb != null && capInv > 0 ? (eb * 0.79) / capInv : null;
+    const E = mc, D = deuda || 0, wacc = E ? (E / (E + D * (k || 1))) * r + ((D * (k || 1)) / (E + D * (k || 1))) * 0.045 * 0.79 : null;
+    const x = (a, b) => (a != null && b ? a / b : null), rd = (a, n = 2) => (a == null || !isFinite(a) ? null : Math.round(a * 10 ** n) / 10 ** n);
+    fundamentales[t] = {
+      per: rd(v(sd.trailingPE) ?? v(ks.trailingPE), 1), perF: rd(v(sd.forwardPE) ?? v(ks.forwardPE), 1), peg: rd(v(ks.pegRatio) ?? v(ks.trailingPegRatio), 2),
+      evEbitda: rd(v(ks.enterpriseToEbitda), 1), pfcf: k && fcf > 0 ? rd(x(mc, fcf * k), 1) : null, evfcf: k && fcf > 0 ? rd(x(ev, fcf * k), 1) : null,
+      fcfY: k && fcf != null && mc ? rd((fcf * k / mc) * 100, 2) : null, conv: fcf != null && ni > 0 ? rd((fcf / ni) * 100, 0) : null,
+      roic: roic != null ? rd(roic * 100, 1) : null, wacc: wacc != null ? rd(wacc * 100, 1) : null,
+      deudaEbitda: ebitda > 0 && deuda != null ? rd((deuda - (caja || 0)) / ebitda, 2) : null,
+      roe: rd(v(fd.returnOnEquity) != null ? v(fd.returnOnEquity) * 100 : null, 1), margen: rd(v(fd.profitMargins) != null ? v(fd.profitMargins) * 100 : null, 1),
+      crec: rd(v(fd.earningsGrowth) != null ? v(fd.earningsGrowth) * 100 : null, 1), crecV: rd(v(fd.revenueGrowth) != null ? v(fd.revenueGrowth) * 100 : null, 1),
+      pbv: rd(v(ks.priceToBook), 2), beta: rd(v(sd.beta) ?? v(ks.beta), 2),
+    };
+  };
+
+  // 2a) valores con valoración propia (IBEX, S&P 100 y no cotizadas)
+  for (const e of val.empresas) {
+    if (e.mk === "MP") continue;
+    try { const j = await getJSON(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(e.y)}?modules=financialData,summaryDetail,calendarEvents,defaultKeyStatistics,price&${C}`, H);
+      const q0 = j?.quoteSummary?.result?.[0] || {}; anotarAnalistas(e.t, q0.financialData); anotarDiv(e.t, e.y, q0); await anotarFund(e.t, q0, e.r || 0.09); } catch {}
+    try { historia(e.t, e.fv, await beneficios(e.y), val.fecha_valoracion); } catch {}
+    await espera(120);
+  }
+
   // 2b) resto del S&P 500: valoración automática con el mismo modelo
   for (const x of sp.empresas) {
     try {
       const j = await getJSON(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(x.t)}?modules=financialData,defaultKeyStatistics,price,summaryDetail,calendarEvents&${C}`, H);
       const q = j?.quoteSummary?.result?.[0] || {};
       const fd = q.financialData || {}, ks = q.defaultKeyStatistics || {}, pr = q.price || {};
-      anotarAnalistas(x.t, fd); anotarDiv(x.t, x.t, q);
+      anotarAnalistas(x.t, fd); anotarDiv(x.t, x.t, q); await anotarFund(x.t, q, SEC[grupo(x.gs, x.gi)][2]);
       const s = series[x.t], p = s ? s[s.length - 1][1] : pr.regularMarketPrice?.raw;
       const sh = (pr.marketCap?.raw && p ? pr.marketCap.raw / p : null) || ks.sharesOutstanding?.raw;
       const g0 = grupo(x.gs, x.gi); let [roe, g, r, gt, m] = SEC[g0];
@@ -252,7 +280,12 @@ for (const [t, s] of Object.entries(series)) {
   let sig = null;
   if (c.length > 60) { const r = []; for (let i = Math.max(1, c.length - 252); i < c.length; i++) r.push(Math.log(c[i] / c[i - 1]));
     const mu = r.reduce((a, b) => a + b, 0) / r.length; sig = Math.sqrt(r.reduce((a, b) => a + (b - mu) ** 2, 0) / (r.length - 1)) * Math.sqrt(126); }
-  resumen[t] = { p: c[c.length - 1], p1: c.length > 1 ? c[c.length - 2] : null, f: s[s.length - 1][0], m50: media(c, 50) && r3(media(c, 50)), m200: media(c, 200) && r3(media(c, 200)),
+  // MACD (12, 26, 9)
+  let macd = null, senal = null;
+  if (c.length > 60) { const ema = (n) => { const k = 2 / (n + 1); let e0 = c[0]; return c.map((v) => (e0 = v * k + e0 * (1 - k))); };
+    const e12 = ema(12), e26 = ema(26), m = e12.map((v, i) => v - e26[i]); const ks = 2 / 10; let sg = m[0]; const sgl = m.map((v) => (sg = v * ks + sg * (1 - ks)));
+    macd = m[m.length - 1]; senal = sgl[sgl.length - 1]; }
+  resumen[t] = { macd: macd == null ? null : r3(macd), msen: senal == null ? null : r3(senal), p: c[c.length - 1], p1: c.length > 1 ? c[c.length - 2] : null, f: s[s.length - 1][0], m50: media(c, 50) && r3(media(c, 50)), m200: media(c, 200) && r3(media(c, 200)),
     rsi: rsi && Math.round(rsi * 10) / 10, sig: sig && Math.round(sig * 1e4) / 1e4 };
   await writeFile(`data/s/${t}.json`, JSON.stringify(s));
 }
@@ -265,6 +298,7 @@ for (const [t, s] of Object.entries(series)) for (let i = Math.max(1, s.length -
 
 const ahora = new Date().toISOString();
 await writeFile("data/resumen.json", JSON.stringify({ actualizado: ahora, eurusd, fx, mercado, datos: resumen }));
+await writeFile("data/fundamentales.json", JSON.stringify({ actualizado: new Date().toISOString(), datos: fundamentales }));
 await writeFile("data/dividendos.json", JSON.stringify({ actualizado: new Date().toISOString(), datos: dividendos }));
 await writeFile("data/auto.json", JSON.stringify({ actualizado: ahora, empresas: auto }));
 for (const [t, a] of Object.entries(analistas)) {

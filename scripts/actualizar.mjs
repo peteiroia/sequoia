@@ -160,6 +160,10 @@ try {
     await espera(120);
   }
 
+  // tipos de cambio para empresas que presentan resultados en otra moneda (p. ej. PDD en yuanes)
+  const FXC = {};
+  const fxA = async (de, a) => { if (!de || !a || de === a) return 1; const k = de + a; if (FXC[k] != null) return FXC[k];
+    try { const s = await yahoo(`${de}${a}=X`); FXC[k] = s[s.length - 1][1]; } catch { FXC[k] = null; } return FXC[k]; };
   // 2b) resto del S&P 500: valoración automática con el mismo modelo
   for (const x of sp.empresas) {
     try {
@@ -170,9 +174,12 @@ try {
       const s = series[x.t], p = s ? s[s.length - 1][1] : pr.regularMarketPrice?.raw;
       const sh = (pr.marketCap?.raw && p ? pr.marketCap.raw / p : null) || ks.sharesOutstanding?.raw;
       const g0 = grupo(x.gs, x.gi); let [roe, g, r, gt, m] = SEC[g0];
-      const ni = ks.netIncomeToCommon?.raw, fw = ks.forwardEps?.raw;
+      const cur0 = pr.currency || "USD", fin = fd.financialCurrency || cur0, kfx = await fxA(fin, cur0);
+      if (kfx == null) throw new Error(`sin cambio ${fin}/${cur0}`);
+      const ni = ks.netIncomeToCommon?.raw != null ? ks.netIncomeToCommon.raw * kfx : null, fw = ks.forwardEps?.raw;
       let E = null, base, conf = "automática";
-      if (g0 === "reit") { const ocf = fd.operatingCashflow?.raw; if (ocf > 0) { E = ocf * 0.75; base = `Caja de las operaciones × 0,75 (${Math.round(ocf / 1e6).toLocaleString("es-ES")} M$)`; } }
+      if (g0 === "reit") { const ocf = (fd.operatingCashflow?.raw ?? 0) * kfx; if (ocf > 0) { E = ocf * 0.75; base = `Caja de las operaciones × 0,75 (${Math.round(ocf / 1e6).toLocaleString("es-ES")} M$)`; } }
+      else if (ni > 0 && fw > 0 && sh && (ni / (fw * sh) > 2 || ni / (fw * sh) < 0.5)) { E = fw * sh; base = `Beneficio previsto (${Math.round((fw * sh) / 1e6).toLocaleString("es-ES")} M$): el de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) tiene extraordinarios`; }
       else if (ni > 0 && fw > 0 && sh) { E = (ni + fw * sh) / 2; base = `Media del beneficio de 12 meses (${Math.round(ni / 1e6).toLocaleString("es-ES")} M$) y del previsto (${Math.round((fw * sh) / 1e6).toLocaleString("es-ES")} M$)`; }
       else if (ni > 0) { E = ni; base = `Beneficio de 12 meses: ${Math.round(ni / 1e6).toLocaleString("es-ES")} M$`; }
       else if (fw > 0 && sh) { E = fw * sh * 0.8; base = `Sin beneficio en 12 meses; 80% del beneficio previsto (${Math.round((fw * sh) / 1e6).toLocaleString("es-ES")} M$)`; conf = "baja"; }
@@ -186,7 +193,7 @@ try {
       const e = { t: x.t, y: x.t, n: x.n, mk: "US", cur: cur === "USD" ? "USD" : "USD", sec: SECN[x.gs] || x.gs, sub: x.gi, auto: 1,
         fv: fv && r3(fv), pes: pes && r3(pes), opt: opt && r3(opt), m, buy: fv && r3(fv * (1 - m)), sell: fv && r3(fv * (1 + m)), g, r,
         base: base ? base + ". Valoración automática con parámetros del sector" : "Sin beneficios: solo análisis técnico y de analistas",
-        risk: "Valoración automática: revisar antes de usar", conf: fv ? conf : "sin valor fundamental", p0: p ?? null };
+        risk: "Valoración automática: revisar antes de usar", conf: !fv ? "sin valor fundamental" : p && (p / fv > 4 || p / fv < 0.25) ? "baja" : conf, p0: p ?? null };
       auto.push(e); aOk++;
       if (fv) { try { historia(x.t, fv, await beneficios(x.t), hoy); } catch {} }
     } catch (err) { if (autoPrevio[x.t]) auto.push(autoPrevio[x.t]); fallos.push(`${x.t} (auto): ${err.message}`); }

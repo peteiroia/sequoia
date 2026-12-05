@@ -86,7 +86,7 @@ SH = {"PUIG": 568e0, "GRF": 687e0}  # millones de acciones totales (A+B); la cap
 for t,y,n,sec,mc,p,E,roe,g,r,gt,m,base,risk,conf in ES:
     sh = SH.get(t, mc / p)
     v = lambda e,g_,r_,gt_: val(e,roe,g_,r_,gt_)/sh
-    fv = v(E,g,r,gt); pes = v(E*0.9,max(g-0.03,0),r+0.0075,max(gt-0.005,0)); opt = v(E*1.05,g+0.02,r-0.0075,gt)
+    fv = v(E,g,r,gt); pes = v(E*0.95,max(g-0.015,0),r+0.0025,gt); opt = v(E*1.03,g+0.01,r-0.0025,gt)
     out.append(dict(t=t,y=y,n=n,mk="ES",cur="EUR",sec=sec,fv=round(fv,3),pes=round(pes,3),opt=round(opt,3),m=m,
       buy=round(fv*(1-m),3),sell=round(fv*(1+m),3),g=g,r=r,base=base,risk=risk,conf=conf,p0=p))
 CAJA = {"BRKB": 200}  # caja excedente sumada al valor (miles de millones $)
@@ -96,7 +96,7 @@ for t,y,n,sec,sh,E,roe,g,r,gt,m,base,risk,conf,mod in US:
         f = lambda e,g_,r_,gt_: val_ing(e,g_,ml,r_,gt_)/sh
     else:
         f = lambda e,g_,r_,gt_: (val(e,roe,g_,r_,gt_)+CAJA.get(t,0))/sh
-    fv = f(E,g,r,gt); pes = f(E*0.9,max(g-0.05 if mod!="e" else g-0.03,0),r+0.0075,max(gt-0.005,0)); opt = f(E*1.05,g+0.02 if mod=="e" else g+0.05,r-0.0075,gt)
+    fv = f(E,g,r,gt); pes = f(E*0.95,max(g-0.025 if mod!="e" else g-0.015,0),r+0.0025,gt); opt = f(E*1.03,g+0.01 if mod=="e" else g+0.025,r-0.0025,gt)
     out.append(dict(t=t,y=y,n=n,mk="US",cur="USD",sec=sec,fv=round(fv,2),pes=round(pes,2),opt=round(opt,2),m=m,
       buy=round(fv*(1-m),2),sell=round(fv*(1+m),2),g=g,r=r,base=base,risk=risk,conf=conf,p0=None))
 
@@ -212,7 +212,7 @@ for t,y,n,sk,cap,pr,bai,En,adj,nota in US2:
     roe = adj.get("roe",roe); g = adj.get("g",g); r = adj.get("r",r); m = adj.get("m",m)
     sh = cap/pr; E = En if En is not None else bai*0.8
     f = lambda e,g_,r_,gt_: val(e,roe,g_,r_,gt_)/sh
-    fv = f(E,g,r,gt); pes = f(E*0.9,max(g-0.03,0),r+0.0075,max(gt-0.005,0)); opt = f(E*1.05,g+0.02,r-0.0075,gt)
+    fv = f(E,g,r,gt); pes = f(E*0.95,max(g-0.015,0),r+0.0025,gt); opt = f(E*1.03,g+0.01,r-0.0025,gt)
     base = (f"Beneficio normalizado ~{mm(E)} M$ ({nota}; BAI 12 meses: {mm(bai)} M$)" if En is not None
             else f"Beneficio neto estimado ~{mm(E)} M$ (BAI 12 meses: {mm(bai)} M$ × 0,8)")
     out.append(dict(t=t,y=y,n=n,mk="US",cur="USD",sec=SECN[sk],fv=round(fv,2),pes=round(pes,2),opt=round(opt,2),m=m,
@@ -234,7 +234,7 @@ MP = [ # t, yahoo, nombre, unidad, valor, margen, base, riesgo, fiabilidad
  ("MAIZ","ZC=F","Maíz","por bushel",4.5,0.25,"Coste de producción en EE. UU. ~4,5 $/bushel","Alto: cosechas, clima y biocombustibles","media"),
 ]
 for t,y,n,u,fv,m,base,risk,conf in MP:
-    out.append(dict(t=t,y=y,n=n,mk="MP",cur="USD",u=u,sec="Materia prima · precio "+u,**({"div":100} if t in ("TRIGO","MAIZ") else {}),fv=fv,pes=round(fv*0.8,4),opt=round(fv*1.25,4),m=m,
+    out.append(dict(t=t,y=y,n=n,mk="MP",cur="USD",u=u,sec="Materia prima · precio "+u,**({"div":100} if t in ("TRIGO","MAIZ") else {}),fv=fv,pes=round(fv*0.85,4),opt=round(fv*1.15,4),m=m,
       buy=round(fv*(1-m),4),sell=round(fv*(1+m),4),g=0,r=0,base=base,risk=risk,conf=conf,p0=None))
 
 json.dump({"fecha_valoracion":"2026-12-04","empresas":out},open("data/valoraciones.json","w"),ensure_ascii=False,indent=1)

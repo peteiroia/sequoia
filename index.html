@@ -26,7 +26,7 @@ html{height:100%}
 html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-size:16px;overscroll-behavior:none}
 body{height:100dvh;overflow:hidden;padding:0}
 /* Armazón fijo: solo se desplaza el contenido; la barra de pestañas no se mueve nunca */
-#app{position:fixed;top:0;bottom:0;left:0;right:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-top:calc(var(--st) + 8px);padding-bottom:calc(var(--sb) + 84px)}
+#app{position:fixed;top:0;bottom:0;left:0;right:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-top:calc(var(--st) + 8px);padding-bottom:calc(var(--sb) + 70px)}
 body.kb .tabbar,body.kb .fab{display:none}
 body::before{content:"";position:fixed;inset:-20% -20% auto -20%;height:70vh;z-index:-1;
   background:radial-gradient(50% 50% at 50% 0%,rgba(227,191,99,.16),transparent 70%),radial-gradient(40% 40% at 90% 30%,rgba(34,211,166,.07),transparent 70%)}
@@ -116,7 +116,7 @@ button{cursor:pointer}
 
 /* Barra inferior */
 /* Barra de pestañas pegada al borde inferior de la pantalla, como en las apps del iPhone */
-.tabbar{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;margin:0;padding:0 0 var(--sb);background:rgba(13,17,24,.96);border-top:1px solid var(--line);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transform:translateZ(0)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:20;margin:0;padding:0 0 max(4px, calc(var(--sb) - 20px));background:rgba(13,17,24,.96);border-top:1px solid var(--line);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transform:translateZ(0)}
 .tabbar .in{max-width:640px;margin:0 auto;display:flex;padding:6px 8px 4px}
 .tabbar button{flex:1;padding:9px 0 7px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mut)}
 .tabbar button span{font-size:20px;line-height:1}
@@ -167,12 +167,15 @@ button{cursor:pointer}
 .gi svg{width:22px;height:22px}
 .mk .ic.gi{width:44px;height:44px;border-radius:14px;border:1px solid rgba(212,174,92,.45);background:rgba(212,174,92,.07);margin:0 0 8px}
 .mk .ic.gi svg{width:26px;height:26px}
-.mk-menu{position:fixed;z-index:25;left:50%;bottom:calc(var(--sb) + 74px);transform:translate(-50%,12px) scale(.96);opacity:0;pointer-events:none;transition:all .2s cubic-bezier(.2,.9,.2,1);
+.mk-menu{position:fixed;z-index:25;left:50%;bottom:calc(var(--sb) + 58px);transform:translate(-50%,12px) scale(.96);opacity:0;pointer-events:none;transition:all .2s cubic-bezier(.2,.9,.2,1);
   width:min(300px,86vw);background:rgba(17,22,31,.98);border:1px solid rgba(212,174,92,.35);border-radius:20px;padding:6px;box-shadow:0 18px 50px rgba(0,0,0,.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .mk-menu.on{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
 .mk-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border-radius:14px;font-size:16px;font-weight:600;text-align:left}
 .mk-menu button:active{background:rgba(212,174,92,.12)}
 .mk-menu .gi{width:36px;height:36px;border-radius:11px;border:1px solid rgba(212,174,92,.45);background:rgba(212,174,92,.07);margin:0}
+.hero-mm{font-size:12px;color:var(--mut);margin-top:4px}
+.est{display:inline-block;margin-top:5px;font-size:11.5px;color:var(--mut)}
+.est.on{color:var(--buy)}
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -245,7 +248,7 @@ button{cursor:pointer}
 .btn{padding:11px 16px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:14px}
 .btn.gold{background:linear-gradient(180deg,#fff3cf,var(--gold));color:#1a1408;border:0}
 .btn.full{width:100%}
-.fab{position:fixed;right:20px;bottom:calc(var(--sb) + 80px);z-index:19;width:60px;height:60px;border-radius:20px;font-size:32px;font-weight:300;background:linear-gradient(180deg,#fff3cf,var(--gold));color:#1a1408;box-shadow:0 10px 30px rgba(227,191,99,.35)}
+.fab{position:fixed;right:20px;bottom:calc(var(--sb) + 64px);z-index:19;width:60px;height:60px;border-radius:20px;font-size:32px;font-weight:300;background:linear-gradient(180deg,#fff3cf,var(--gold));color:#1a1408;box-shadow:0 10px 30px rgba(227,191,99,.35)}
 .empty{text-align:center;color:var(--mut);padding:30px 10px;line-height:1.5}
 .priv .money{filter:blur(9px);opacity:.7}
 
@@ -391,10 +394,31 @@ function cargarSerie(t) {
     .then((s) => { S.ser[t] = s; delete TC[t]; delete PEND[t]; return s; }));
 }
 // Variación del día (cierre de hoy frente al anterior)
-function varDia(e) { const r = S.res[e.t]; if (r && r.p1) return (r.p / r.p1 - 1) * 100;
+function varDia(e) { const l = vivo(e); if (l && l.prev) return (l.p / l.prev - 1) * 100; const r = S.res[e.t]; if (r && r.p1) return (r.p / r.p1 - 1) * 100;
   const s = serie(e.t); return s.length > 1 ? (s[s.length - 1][1] / s[s.length - 2][1] - 1) * 100 : null; }
 const vdHTML = (v, cls = "vd") => v == null || !isFinite(v) ? "" : `<span class="${cls} ${v > 0 ? "up" : v < 0 ? "dn" : ""}">${v > 0 ? "▲" : v < 0 ? "▼" : "■"} ${nf(Math.abs(v), 2)}%</span>`;
-function precio(e) { const r = S.res[e.t]; if (r) return r.p; const s = serie(e.t); return s.length ? s[s.length - 1][1] : e.p0; }
+// Cotización al momento (api/cotizacion → Yahoo Finance). Si no hay, el último cierre.
+S.live = {}; const LIVE_T = {};
+const vivo = (e) => { const l = S.live[e.t]; return l && l.p > 0 ? l : null; };
+async function pedirVivo(lista) {
+  const ahora = Date.now(), pend = lista.filter((e) => e && e.y && !(LIVE_T[e.t] > ahora - 60e3)).slice(0, 30);
+  if (!pend.length) return false;
+  pend.forEach((e) => (LIVE_T[e.t] = ahora));
+  try {
+    const j = await fetch(`/api/cotizacion?s=${pend.map((e) => encodeURIComponent(e.y)).join(",")}`).then((r) => r.json());
+    let n = 0;
+    for (const e of pend) { const d = j.datos?.[e.y]; if (!d || !(d.p > 0)) continue; const k = e.div || 1;
+      S.live[e.t] = { ...d, p: d.p / k, hi: d.hi && d.hi / k, lo: d.lo && d.lo / k, prev: d.prev && d.prev / k }; delete TC[e.t]; n++; }
+    return n > 0;
+  } catch { return false; }
+}
+function estadoHTML(e) {
+  const l = vivo(e); if (!l) return `<span class="est">Último cierre · ${fechaP(e) ? fechaP(e).split("-").reverse().join("/") : ""}</span>`;
+  const h = l.hora ? new Date(l.hora).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "";
+  const ret = e.mk === "ES" ? " · hasta 15 min de retraso" : "";
+  return `<span class="est ${l.abierto ? "on" : ""}">${l.abierto ? "● Mercado abierto" : "○ Mercado cerrado"} · ${h}${l.abierto ? ret : ""}</span>`;
+}
+function precio(e) { const l = vivo(e); if (l) return l.p; const r = S.res[e.t]; if (r) return r.p; const s = serie(e.t); return s.length ? s[s.length - 1][1] : e.p0; }
 function fechaP(e) { const r = S.res[e.t]; if (r) return r.f; const s = serie(e.t); return s.length ? s[s.length - 1][0] : null; }
 // ---------- análisis técnico ----------
 const TC = {};
@@ -440,7 +464,17 @@ function ref(e, peso = S.w) {
   const w = t.vt ? peso / 100 : 0, v = (1 - w) * f + w * (t.vt || f);
   return { v, buy: v * (1 - e.m), sell: v * (1 + e.m), w };
 }
-const zona = (p, e) => { if (p == null) return "justo"; const r = ref(e); if (r.na) return "justo"; return p < r.buy ? "compra" : p > r.sell ? "venta" : "justo"; };
+// Escenarios elegidos (uno o varios). El primero, en el orden de la lista, es el que se dibuja.
+function setWs(arr, silencio) {
+  let a = ESC.map((x) => x.w).filter((w) => (arr || []).includes(w)); if (!a.length) a = [0];
+  S.ws = a; S.w = a[0]; if (!silencio) { store.set("sq-ws", a); store.set("sq-w", S.w); }
+}
+const zona1 = (p, e, w) => { const r = ref(e, w); if (r.na || (w > 0 && !tec(e).vt)) return null; return p < r.buy ? "compra" : p > r.sell ? "venta" : "justo"; };
+// Con varios escenarios: oportunidad (compra) solo si lo es en todos; venta solo si lo es en todos
+const zona = (p, e) => { if (p == null) return "justo"; const ws = S.ws || [S.w];
+  if (ws.length <= 1) return zona1(p, e, S.w) || "justo";
+  const z = ws.map((w) => zona1(p, e, w)); if (z.some((x) => x == null)) return "justo";
+  return z.every((x) => x === "compra") ? "compra" : z.every((x) => x === "venta") ? "venta" : "justo"; };
 const diff = (e) => { const p = precio(e), r = ref(e); return p == null || r.na ? null : (p / r.v - 1) * 100; };
 const enIndice = (e) => S.tab !== "us" || S.ix === "todas" || !S.ind[S.ix] || S.ind[S.ix].has(e.t);
 const mercado = () => S.val.empresas.filter((e) => e.mk === MKT[S.tab] && enIndice(e));
@@ -461,6 +495,7 @@ async function cargar() {
   S.val = v; S.idx = Object.fromEntries(v.empresas.map((e) => [e.t, e]));
   S.cart = store.get("sq-cartera", []);
   S.w = store.get("sq-w", 0); if (!ESC.some((x) => x.w === S.w)) S.w = 0;
+  setWs(store.get("sq-ws", [S.w]), true);
   S.fav = store.get("sq-fav", []);
   S.favD = store.get("sq-favD", {}); S.segR = store.get("sq-segR", "fav");
   S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", fav: "EUR", inicio: "EUR", cartera: "EUR" }, store.get("sq-monT", {}));
@@ -508,11 +543,13 @@ function renderMercado() {
     ${mezclaHTML()}
     <div class="card">
       <div class="hero-top">
-        <div><div class="hero-name">${esc(e.n)} <button class="star ${esFav(e.t) ? "on" : ""}" data-fav="${e.t}" aria-label="Favorito">${esFav(e.t) ? "★" : "☆"}</button></div><div class="hero-sec">${esc(e.sec)}${e.mk === "MP" ? "" : " · " + esc(e.t)}${f ? " · cierre " + f.split("-").reverse().join("/") : ""}</div></div>
+        <div><div class="hero-name">${esc(e.n)} <button class="star ${esFav(e.t) ? "on" : ""}" data-fav="${e.t}" aria-label="Favorito">${esFav(e.t) ? "★" : "☆"}</button></div><div class="hero-sec">${esc(e.sec)}${e.mk === "MP" ? "" : " · " + esc(e.t)}${f && !vivo(e) ? " · cierre " + f.split("-").reverse().join("/") : ""}</div></div>
         <span class="badge ${z}"${ref(e).na ? ' style="opacity:.5"' : ""}>${ref(e).na ? "Sin valoración" : TXT[z]}</span>
       </div>
       <div class="hero-nums" data-i="precio">
-        <div><div class="price num${p != null && money(p, e.cur).length > 10 ? " long" : ""}">${p == null ? "—" : money(p, e.cur).replace(/ (\S+)$/, "<small> $1</small>")}</div>${varDia(e) == null ? "" : `<div class="hero-vd">${vdHTML(varDia(e))} <span style="color:var(--mut);font-size:12px">hoy</span></div>`}</div>
+        <div><div class="price num${p != null && money(p, e.cur).length > 10 ? " long" : ""}">${p == null ? "—" : money(p, e.cur).replace(/ (\S+)$/, "<small> $1</small>")}</div>${varDia(e) == null ? "" : `<div class="hero-vd">${vdHTML(varDia(e))} <span style="color:var(--mut);font-size:12px">hoy</span></div>`}
+          ${vivo(e) && vivo(e).lo && vivo(e).hi ? `<div class="hero-mm num">Mín. ${money(vivo(e).lo, e.cur)} · Máx. ${money(vivo(e).hi, e.cur)}</div>` : ""}
+          <div>${estadoHTML(e)}</div></div>
         <div class="delta"><div class="v num ${d < 0 ? "pos" : "neg"}">${d == null ? "—" : pct(d, 0)}</div><div class="l">${d == null ? (ref(e).na ? "sin valoración en este escenario" : "") : d < 0 ? "por debajo de su valor" : "por encima de su valor"}</div></div>
       </div>
       ${gauge(e, p)}
@@ -546,6 +583,7 @@ function renderMercado() {
   document.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { S.range = b.dataset.r; S.pan = 0; renderMercado(); });
   document.querySelectorAll(".ritem").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
   document.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => verZona(b.dataset.z));
+  pedirVivo([e]).then((ok) => { if (ok && enMercado() && S.sel[S.tab] === e.t) { const y = $("#app").scrollTop; renderMercado(); $("#app").scrollTop = y; } });
   $("#b-news").onclick = () => noticiasValor(e);
   document.querySelectorAll("[data-ix]").forEach((b) => b.onclick = () => { S.ix = b.dataset.ix; store.set("sq-ix", S.ix);
     const l = mercado(); if (!l.some((x) => x.t === S.sel.us) && l.length) S.sel.us = l[0].t; renderMercado(); });
@@ -559,14 +597,15 @@ function prevision(e, peso = S.w) {
   if (peso === -1) { const a = S.an[e.t]; if (!a || !a.m) return null;
     return { pes: a.lo ?? a.m, med: a.m, opt: a.hi ?? a.m, nota: `Objetivo más bajo, medio y más alto de ${a.n || "los"} analistas` }; }
   const t = tec(e), f0 = fvA(e);
-  const T = t.vt && t.sig ? { pes: t.vt * Math.max(0.2, 1 - t.sig), med: t.vt, opt: t.vt * (1 + t.sig) } : null;
-  if (f0 == null) { if (peso === 100 && T) return { ...T, nota: "Técnico: valor técnico ± una desviación típica a 6 meses" }; return null; }
+  const s3 = t.sig ? t.sig / Math.SQRT2 : null; // desviación típica a 3 meses
+  const T = t.vt && s3 ? { pes: t.vt * Math.max(0.2, 1 - s3), med: t.vt, opt: t.vt * (1 + s3) } : null;
+  if (f0 == null) { if (peso === 100 && T) return { ...T, nota: "Técnico: valor técnico ± una desviación típica a 3 meses" }; return null; }
   const k = f0 / e.fv;
   const F = { pes: (e.pes ?? e.fv * 0.8) * k, med: f0, opt: (e.opt ?? e.fv * 1.2) * k };
   const w = T ? peso / 100 : 0, mix = (x) => (1 - w) * F[x] + w * (T ? T[x] : F[x]);
   const nota = e.mk === "MP" ? "Fundamental: precio de incentivo −20% / +25%" : "Fundamental: menos crecimiento y más riesgo / más crecimiento y menos riesgo";
   return { pes: mix("pes"), med: mix("med"), opt: mix("opt"),
-    nota: w === 1 ? "Técnico: valor técnico ± una desviación típica a 6 meses" : w > 0 ? nota + " · Técnico: ± una desviación típica a 6 meses" : nota };
+    nota: w === 1 ? "Técnico: valor técnico ± una desviación típica a 3 meses" : w > 0 ? nota + " · Técnico: ± una desviación típica a 3 meses" : nota };
 }
 function previsionHTML(e) {
   const pv = prevision(e), p = precio(e), a = ESC.find((x) => x.w === S.w) || ESC[0];
@@ -580,10 +619,11 @@ function previsionHTML(e) {
     <p class="note" style="margin:8px 0 0">${pv.nota}. La raya blanca es el precio actual; el % indica cuánto subiría o bajaría hasta cada valor.</p></div>`;
 }
 function mezclaHTML() {
-  const a = ESC.find((x) => x.w === S.w) || ESC[0];
+  const a = ESC.find((x) => x.w === S.w) || ESC[0], ws = S.ws || [S.w];
+  const txt = ws.length === 1 ? a.d : `Oportunidad si cumple los ${ws.length} a la vez · se dibuja ${a.n.toLowerCase()}`;
   return `<div class="card" style="padding:14px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b>Escenario</b><span class="hero-sec">${a.d}</span></div>
-    <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-w="${x.w}" class="${x.w === S.w ? "on" : ""}">${x.n}</button>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:8px"><b>Escenarios</b><span class="hero-sec" style="text-align:right">${txt}</span></div>
+    <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-wsel="${x.w}" class="${ws.includes(x.w) ? "on" : ""}">${x.n}</button>`).join("")}</div>
   </div>`;
 }
 function escenariosHTML(e) {
@@ -621,8 +661,11 @@ function fuente(e, w) {
   $("#sheet-body").innerHTML = `<h3>${x.n} · ${esc(e.n)}</h3><div class="fuente">${body}</div><button class="btn full" id="b-ok" style="margin-top:16px">Entendido</button>`;
   $("#b-ok").onclick = cerrarSheet; abrirSheet();
 }
-function bindMezcla() { document.querySelectorAll("[data-w]").forEach((b) => b.onclick = (ev) => {
-  const ie = ev.target.closest && ev.target.closest("[data-ie]"); if (ie) return fuente(emp(S.sel[S.tab]), +ie.dataset.ie); S.w = +b.dataset.w; store.set("sq-w", S.w); if (AVISOS_ON && store.get("sq-avisos", false)) activarAvisos(true); render(); }); }
+function bindMezcla() {
+  document.querySelectorAll("[data-wsel]").forEach((b) => b.onclick = () => { const w = +b.dataset.wsel, ws = S.ws || [S.w];
+    const n = ws.includes(w) ? ws.filter((x) => x !== w) : [...ws, w]; if (!n.length) return toast("Deja al menos un escenario"); setWs(n); render(); });
+  document.querySelectorAll("[data-w]").forEach((b) => b.onclick = (ev) => {
+  const ie = ev.target.closest && ev.target.closest("[data-ie]"); if (ie) return fuente(emp(S.sel[S.tab]), +ie.dataset.ie); setWs([+b.dataset.w]); if (AVISOS_ON && store.get("sq-avisos", false)) activarAvisos(true); render(); }); }
 function gauge(e, p) {
   // escala: de pesimista*0.85 a optimista*1.15 (incluye siempre el precio)
   const rf = ref(e);
@@ -658,11 +701,7 @@ function rankHTML(lista) {
 
 // ---------- recomendación: solo las que están en zona de compra ----------
 function renderReco() {
-  // Filtro: escenarios elegidos (uno, varios o todos) y si debe cumplir todos o alguno
-  let sel = store.get("sq-reco", [0]).filter((w) => ESC.some((x) => x.w === w));
-  if (!sel.length) sel = [0];
-  const modo = store.get("sq-reco-modo", "todos");
-  sel = ESC.map((x) => x.w).filter((w) => sel.includes(w)); // en el orden de ESC
+  const sel = S.ws || [S.w], modo = "todos";
   const w0 = sel[0], antes = S.w; S.w = w0;
   const mias = new Set(S.cart.map((c) => c.t));
   const cumple = (e, w) => { const p = precio(e), r = ref(e, w); if (p == null || r.na || (w > 0 && !tec(e).vt)) return false; return p < r.buy; };
@@ -688,18 +727,11 @@ function renderReco() {
   const nombres = sel.map((w) => ESC.find((x) => x.w === w).n.toLowerCase());
   $("#view").innerHTML = `
     ${climaHTML()}
-    <div class="card" style="padding:14px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><b>Escenarios</b><span class="hero-sec">elige uno o varios</span></div>
-      <div class="ranges esc" style="margin:0">${ESC.map((x) => `<button data-rw="${x.w}" class="${sel.includes(x.w) ? "on" : ""}">${sel.includes(x.w) ? "✓ " : ""}${x.n}</button>`).join("")}</div>
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <button class="btn" data-todos="1" style="flex:1">Marcar todos</button>
-        <div class="ranges" style="flex:1.4;margin:0"><button style="font-size:13px;white-space:nowrap" data-modo="todos" class="${modo === "todos" ? "on" : ""}">Cumple todos</button><button style="font-size:13px;white-space:nowrap" data-modo="alguno" class="${modo === "alguno" ? "on" : ""}">Alguno</button></div>
-      </div>
-    </div>
+    ${mezclaHTML()}
     <div class="card reco-hero">
       <div class="big num">${enCompra.length}</div>
       <div style="font-weight:700;margin-top:6px">${enCompra.length === 1 ? "oportunidad" : "oportunidades"}</div>
-      <div class="hero-sec" style="margin-top:4px">${sel.length === 1 ? "Escenario " + nombres[0] : (modo === "todos" ? "En todos estos escenarios: " : "En al menos uno de: ") + nombres.join(", ")}</div>
+      <div class="hero-sec" style="margin-top:4px">${sel.length === 1 ? "Escenario " + nombres[0] : "Cumplen a la vez: " + nombres.join(", ")}</div>
     </div>
     ${grupo("ES", "IBEX 35")}
     ${grupo("US", "EE. UU.")}
@@ -707,11 +739,7 @@ function renderReco() {
     <p class="note" style="text-align:center;margin:18px 0">Las etiquetas ✓ muestran en qué escenarios es una oportunidad cada una (recuadradas, las que has elegido). Zona teórica según un modelo propio simplificado: no es una recomendación de inversión.</p>`;
   S.w = antes;
   document.querySelectorAll(".reco-item").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
-  document.querySelectorAll("[data-rw]").forEach((b) => b.onclick = () => { const w = +b.dataset.rw;
-    const n = sel.includes(w) ? sel.filter((x) => x !== w) : [...sel, w]; if (!n.length) return toast("Elige al menos un escenario");
-    store.set("sq-reco", n); renderReco(); });
-  document.querySelector("[data-todos]").onclick = () => { store.set("sq-reco", ESC.map((x) => x.w)); renderReco(); };
-  document.querySelectorAll("[data-modo]").forEach((b) => b.onclick = () => { store.set("sq-reco-modo", b.dataset.modo); renderReco(); });
+  bindMezcla();
 }
 
 // ---------- favoritos ----------
@@ -774,6 +802,7 @@ function segHTML(e) {
 }
 function renderFav() {
   const l = S.fav.map(emp).filter(Boolean);
+  pedirVivo(l).then((ok) => { if (ok && S.tab === "fav") { const y = $("#app").scrollTop; renderFav(); $("#app").scrollTop = y; } });
   const n = { compra: 0, justo: 0, venta: 0 }; l.forEach((x) => n[zona(precio(x), x)]++);
   $("#view").innerHTML = l.length ? `
     ${climaHTML()}
@@ -840,7 +869,7 @@ function renderInicio() {
     <div class="card" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>📰 Las 10 noticias más relevantes</b><span class="hero-sec">${S.news?.actualizado ? haceCuanto(S.news.actualizado) : ""}</span></div>
       <div class="news">${N.length ? N.slice(0, 10).map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener"><b>${esc(n.t)}</b><span>Fuente: ${esc(n.f)}${n.d ? " · " + haceCuanto(n.d) : ""} ›</span></a>`).join("")
         : `<p class="note" style="margin:10px 0 0">Las noticias se cargan con la próxima actualización de la tarde.</p>`}</div></div>
-    <div class="aviso-legal"><b>Esto no es una recomendación de compra o de inversión</b>, sino un análisis para estudiar las oportunidades de inversión. «Oportunidad» = cotiza por debajo de su nivel de compra en el escenario ${(ESC.find((x) => x.w === S.w) || ESC[0]).n.toLowerCase()}.</div>`;
+    <div class="aviso-legal"><b>Esto no es una recomendación de compra o inversión</b>, sino un análisis para estudiar las oportunidades de inversión. «Oportunidad» = cotiza por debajo de su nivel de compra según el escenario elegido: análisis fundamental, largo plazo, medio plazo, corto plazo, análisis técnico o analistas (ahora: ${(S.ws || [S.w]).map((w) => ESC.find((x) => x.w === w).n.toLowerCase()).join(" + ")}).</div>`;
   document.querySelectorAll("[data-mk]").forEach((b) => b.onclick = () => irA(b.dataset.mk, b.dataset.mkix || (b.dataset.mk === "us" ? "todas" : null)));
   const inp = $("#i-search");
   inp.oninput = () => { const q = norm(inp.value.trim());
@@ -1011,15 +1040,18 @@ const abrirDrawer = () => { renderDrawer(); $("#drawer").classList.add("on"); $(
 function cerrarDrawer() { $("#drawer").classList.remove("on"); if (!$("#sheet").classList.contains("on")) $("#scrim").classList.remove("on"); }
 
 // ---------- cartera ----------
+// Paso entre euros y dólares al cambio actual
+const cambio = (v, de, a) => { if (de === a || v == null) return v; const fx = S.pre?.eurusd || 1.08; return de === "EUR" ? v * fx : v / fx; };
 function calcPos(c) {
   const e = emp(c.t); if (!e) return null;
-  const p = precio(e) ?? c.precioCompra;
+  const mon = c.mon || e.cur; // moneda en la que se pagó la compra
+  const p = precio(e) == null ? c.precioCompra : cambio(precio(e), e.cur, mon);
   const ref = fechaP(e) ? Date.parse(fechaP(e)) : Date.now();
   const anios = Math.max(0, (ref - Date.parse(c.fecha)) / (365.25 * 864e5));
   const valor = c.acciones * p, coste = c.acciones * c.precioCompra + (c.comCompra || 0);
   const custodia = ((c.custEur || 0) + valor * (c.custPct || 0) / 100) * anios;
   const neto = valor - coste - custodia - (c.comVenta || 0) + (c.divs || 0);
-  return { e, p, valor, coste, custodia, neto, pctN: coste ? (neto / coste) * 100 : 0, z: zona(p, e),
+  return { e, p, mon, valor, coste, custodia, neto, pctN: coste ? (neto / coste) * 100 : 0, z: zona(p, e),
     equilibrio: c.acciones ? (coste + custodia + (c.comVenta || 0) - (c.divs || 0)) / c.acciones : 0 };
 }
 // ---------- PIN de la cartera (cada móvil tiene la suya; nunca sale del teléfono) ----------
@@ -1065,7 +1097,8 @@ function renderCartera() {
   const toEur = (v, cur) => cur === "USD" ? v / fx : v;
   const rows = S.cart.map((c) => ({ c, r: calcPos(c) })).filter((x) => x.r);
   let tv = 0, tc = 0, tn = 0;
-  rows.forEach(({ r }) => { tv += toEur(r.valor, r.e.cur); tc += toEur(r.coste, r.e.cur); tn += toEur(r.neto, r.e.cur); });
+  pedirVivo(rows.map((x) => x.r.e)).then((ok) => { if (ok && S.tab === "cartera") renderCartera(); });
+  rows.forEach(({ r }) => { tv += toEur(r.valor, r.mon); tc += toEur(r.coste, r.mon); tn += toEur(r.neto, r.mon); });
   const tp = tc ? (tn / tc) * 100 : 0;
   const subOK = store.get("sq-avisos", false);
   $("#view").innerHTML = `
@@ -1079,14 +1112,14 @@ function renderCartera() {
     ${rows.length ? rows.sort((a, b) => b.r.valor - a.r.valor).map(({ c, r }) => `
       <div class="card pos-card">
         <div class="pos-head">
-          <div><b>${esc(r.e.n)}</b><div class="hero-sec"><span class="money">${nf(c.acciones, c.acciones % 1 ? 2 : 0)} acciones</span> · compra a <span class="money">${money(c.precioCompra, r.e.cur)}</span></div></div>
-          <div class="r"><div class="num ${r.neto >= 0 ? "pos" : "neg"}" style="font-size:22px;font-weight:800">${pct(r.pctN, 1)}</div><div class="num money ${r.neto >= 0 ? "pos" : "neg"}" style="font-size:13px">${(r.neto >= 0 ? "+" : "") + money(r.neto, r.e.cur, 2)}</div></div>
+          <div><b>${esc(r.e.n)}</b><div class="hero-sec"><span class="money">${nf(c.acciones, c.acciones % 1 ? 2 : 0)} acciones</span> · compra a <span class="money">${money(c.precioCompra, r.mon)}</span>${r.mon !== r.e.cur ? ` · pagada en ${r.mon === "EUR" ? "euros" : "dólares"}` : ""}</div></div>
+          <div class="r"><div class="num ${r.neto >= 0 ? "pos" : "neg"}" style="font-size:22px;font-weight:800">${pct(r.pctN, 1)}</div><div class="num money ${r.neto >= 0 ? "pos" : "neg"}" style="font-size:13px">${(r.neto >= 0 ? "+" : "") + money(r.neto, r.mon, 2)}</div></div>
         </div>
         ${gauge(r.e, r.p)}
         <div class="pos-grid">
-          <div><div class="l">Valor</div><div class="v num money">${money(r.valor, r.e.cur, 0)}</div></div>
-          <div><div class="l">Custodia</div><div class="v num money">${money(r.custodia, r.e.cur, 2)}</div></div>
-          <div><div class="l">Equilibrio</div><div class="v num money">${money(r.equilibrio, r.e.cur)}</div></div>
+          <div><div class="l">Valor</div><div class="v num money">${money(r.valor, r.mon, 0)}</div></div>
+          <div><div class="l">Custodia</div><div class="v num money">${money(r.custodia, r.mon, 2)}</div></div>
+          <div><div class="l">Equilibrio</div><div class="v num money">${money(r.equilibrio, r.mon)}</div></div>
         </div>
         ${r.z !== "justo" ? `<div class="alert ${r.z}">${r.z === "compra" ? "▼ Por debajo de la franja: zona teórica de compra" : "▲ Por encima de la franja: zona teórica de venta"}</div>` : ""}
         <div class="row-btns"><button class="btn" data-ed="${c.id}">Editar</button><button class="btn" data-del="${c.id}">Borrar</button>${AVISOS_ON ? `<span class="hero-sec" style="align-self:center;margin-left:auto">${c.avisar ? "🔔 Avisos" : "🔕"}</span>` : ""}</div>
@@ -1115,12 +1148,13 @@ function guardar() { if (!store.set("sq-cartera", S.cart)) toast("No se ha podid
 
 function formulario(c) {
   const hoy = new Date().toISOString().slice(0, 10);
-  c = c || { t: "ITX", acciones: "", precioCompra: "", fecha: hoy, comCompra: "", custEur: "", custPct: "", comVenta: "", divs: "", avisar: true };
+  c = c || { t: "ITX", mon: "", acciones: "", precioCompra: "", fecha: hoy, comCompra: "", custEur: "", custPct: "", comVenta: "", divs: "", avisar: true };
   const opts = (mk) => S.val.empresas.filter((e) => e.mk === mk).sort((a, b) => a.n.localeCompare(b.n)).map((e) => `<option value="${e.t}" ${e.t === c.t ? "selected" : ""}>${esc(e.n)}</option>`).join("");
   $("#sheet-body").innerHTML = `
     <h3>${c.id ? "Editar compra" : "Nueva compra"}</h3>
     <form class="f" id="fm">
-      <label class="full">Valor<select name="t"><optgroup label="IBEX 35">${opts("ES")}</optgroup><optgroup label="EE. UU.">${opts("US")}</optgroup></select></label>
+      <label class="full">Valor<select name="t" id="fm-t"><optgroup label="IBEX 35">${opts("ES")}</optgroup><optgroup label="EE. UU.">${opts("US")}</optgroup><optgroup label="Materias primas">${opts("MP")}</optgroup></select></label>
+      <label class="full">Moneda en la que pagaste<select name="mon" id="fm-mon"><option value="EUR">Euros (€)</option><option value="USD">Dólares ($)</option></select></label>
       <label>Nº de acciones<input name="acciones" type="number" step="any" min="0" inputmode="decimal" value="${c.acciones}" required></label>
       <label>Precio de compra<input name="precioCompra" type="number" step="any" min="0" inputmode="decimal" value="${c.precioCompra}" required></label>
       <label>Fecha de compra<input name="fecha" type="date" value="${c.fecha}" max="${hoy}" required></label>
@@ -1130,14 +1164,17 @@ function formulario(c) {
       <label>Comisión de venta prevista<input name="comVenta" type="number" step="any" min="0" inputmode="decimal" value="${c.comVenta}" placeholder="0"></label>
       <label>Dividendos cobrados<input name="divs" type="number" step="any" min="0" inputmode="decimal" value="${c.divs}" placeholder="0"></label>
       ${AVISOS_ON ? `<label class="full chk"><input type="checkbox" name="avisar" ${c.avisar ? "checked" : ""}>🔔 Avisarme si entra en zona de compra o de venta</label>` : `<input type="hidden" name="avisar" value="${c.avisar ? "1" : ""}">`}
-      <p class="note full" style="margin:0">Importes en la moneda del valor (€ o $), con IVA si tu banco lo cobra. Si compraste en varias veces, apunta cada compra por separado.</p>
+      <p class="note full" style="margin:0">Precio, comisiones, custodia y dividendos en la moneda en la que pagaste. Si compraste un valor de EE. UU. en euros, el resultado incluye el efecto del cambio euro/dólar. Con IVA si tu banco lo cobra. Si compraste en varias veces, apunta cada compra por separado.</p>
       <button class="btn gold full" style="grid-column:1/-1;padding:15px" type="submit">Guardar</button>
     </form>`;
   abrirSheet();
+  const fmon = $("#fm-mon"), ft = $("#fm-t");
+  fmon.value = c.mon || (emp(c.t) || {}).cur || "EUR";
+  ft.onchange = () => { if (!c.mon) fmon.value = (emp(ft.value) || {}).cur || "EUR"; };
   $("#fm").onsubmit = (ev) => {
     ev.preventDefault();
     const f = new FormData(ev.target), n = (k) => { const v = parseFloat(String(f.get(k) || "").replace(",", ".")); return isFinite(v) && v >= 0 ? v : 0; };
-    const row = { id: c.id || ("c" + Date.now()), t: f.get("t"), acciones: n("acciones"), precioCompra: n("precioCompra"), fecha: f.get("fecha"),
+    const row = { id: c.id || ("c" + Date.now()), t: f.get("t"), mon: f.get("mon") === "USD" ? "USD" : "EUR", acciones: n("acciones"), precioCompra: n("precioCompra"), fecha: f.get("fecha"),
       comCompra: n("comCompra"), custEur: n("custEur"), custPct: n("custPct"), comVenta: n("comVenta"), divs: n("divs"), avisar: !!f.get("avisar") };
     if (!(row.acciones > 0 && row.precioCompra > 0 && /^\d{4}-\d\d-\d\d$/.test(row.fecha))) { toast("Revisa acciones, precio y fecha"); return; }
     S.cart = c.id ? S.cart.map((x) => (x.id === c.id ? row : x)) : [...S.cart, row];
@@ -1248,8 +1285,8 @@ const AYUDA = {
     ["Se descarga de Yahoo Finance cada día laborable después del cierre: la Bolsa de Madrid cierra a las 17:35 y Wall Street a las 22:00 (hora de España). Durante la sesión no se actualiza.",
      "El % de al lado compara ese precio con el valor de referencia del escenario elegido: en negativo, por debajo de su valor; en positivo, por encima."]],
   prev: ["Previsión de valor", "Tres valores posibles para el escenario elegido: pesimista, medio y optimista.",
-    ["En la parte fundamental, el pesimista supone menos beneficio, menos crecimiento y más riesgo; el optimista, lo contrario. El medio es el valor de referencia.",
-     "En la parte técnica se toma el valor técnico ± una desviación típica de la cotización a 6 meses: el rango en el que suele moverse el precio unas dos de cada tres veces.",
+    ["En la parte fundamental, el pesimista supone un 5% menos de beneficio, 1,5 puntos menos de crecimiento y algo más de riesgo; el optimista, un 3% más de beneficio, 1 punto más de crecimiento y algo menos de riesgo. Es un rango probable, no un extremo. El medio es el valor de referencia.",
+     "En la parte técnica se toma el valor técnico ± una desviación típica de la cotización a 3 meses: el rango en el que suele moverse el precio unas dos de cada tres veces.",
      "En Analistas son su precio objetivo más bajo, el medio y el más alto. El % de cada casilla es cuánto tendría que subir o bajar el precio para llegar a ese valor."]],
 };
 document.addEventListener("click", (ev) => { const el = ev.target.closest && ev.target.closest("[data-i]"); if (!el || !AYUDA[el.dataset.i]) return;

@@ -180,7 +180,7 @@ try {
       let fv = null, pes = null, opt = null;
       if (E > 0 && sh) {
         const f = (e_, g_, r_, gt_) => valorar(e_, roe, g_, r_, gt_) / sh;
-        fv = f(E, g, r, gt); pes = f(E * 0.9, Math.max(g - 0.03, 0), r + 0.0075, Math.max(gt - 0.005, 0)); opt = f(E * 1.05, g + 0.02, r - 0.0075, gt);
+        fv = f(E, g, r, gt); pes = f(E * 0.95, Math.max(g - 0.015, 0), r + 0.0025, gt); opt = f(E * 1.03, g + 0.01, r - 0.0025, gt);
       }
       const cur = pr.currency || "USD";
       const e = { t: x.t, y: x.t, n: x.n, mk: "US", cur: cur === "USD" ? "USD" : "USD", sec: SECN[x.gs] || x.gs, sub: x.gi, auto: 1,

@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Sequoia</title>
 <meta name="description" content="Sequoia: precio frente a valor fundamental del IBEX 35 y las grandes de EE. UU.">
-<meta name="theme-color" content="#0a0d12">
+<meta name="theme-color" content="#0a0d12" id="m-tc">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" id="m-sb">
+<script>(function(){var t="claro";try{t=JSON.parse(localStorage.getItem("sq-tema"))||"claro"}catch(e){}document.documentElement.dataset.tema=t;
+if(t==="claro"){var m=document.getElementById("m-sb");if(m)m.content="default";}})();</script>
 <meta name="apple-mobile-web-app-title" content="Sequoia">
 <style>
 :root{
@@ -21,6 +23,24 @@
   --r:22px; --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
   --num:"SF Pro Rounded",ui-rounded,-apple-system,system-ui,sans-serif;
 }
+/* Tema claro: blanco con negros y dorados (verde y rojo no cambian) */
+html[data-tema="claro"]{--bg:#f6f4ee;--bg2:#ffffff;--card:rgba(255,255,255,.92);--card2:rgba(30,25,10,.045);--line:rgba(30,25,10,.11);--text:#16130c;--mut:#6c6657;--dim:#a8a192;--gold:#b98a2c;--gold2:#8c6719;--ink:#16130c}
+html[data-tema="oscuro"]{--ink:#ffffff}
+html[data-tema="claro"] .tabbar{background:rgba(255,255,255,.96)}
+html[data-tema="claro"] .mk-menu{background:rgba(255,255,255,.98);box-shadow:0 18px 50px rgba(0,0,0,.18)}
+html[data-tema="claro"] .scrim{background:rgba(0,0,0,.3)}
+html[data-tema="claro"] .card{box-shadow:0 1px 2px rgba(30,25,10,.05),0 6px 20px rgba(30,25,10,.05)}
+html[data-tema="claro"] .tabbar .ti{color:#a77b22}
+html[data-tema="claro"] .tabbar button.on .ti{color:#8c6719;filter:drop-shadow(0 0 5px rgba(185,138,44,.35))}
+html[data-tema="claro"] .tabbar em{color:rgba(40,35,25,.5)}
+html[data-tema="claro"] .tabbar button.on em{color:#8c6719}
+html[data-tema="claro"] .gi{color:#a77b22}
+html[data-tema="claro"] .ranges button.on,html[data-tema="claro"] .btn.gold{background:linear-gradient(180deg,#f3dc9c,#d4a948);color:#1a1408}
+html[data-tema="claro"] .marker,html[data-tema="claro"] .pv-bar u{background:#16130c;box-shadow:0 0 0 3px rgba(255,255,255,.8)}
+html[data-tema="claro"] .clima.alta{background:linear-gradient(135deg,rgba(255,160,60,.18),rgba(255,160,60,.05)),#fff}
+html[data-tema="claro"] .clima.extrema{background:linear-gradient(135deg,rgba(255,90,110,.16),rgba(255,90,110,.04)),#fff}
+html[data-tema="claro"] .reco-item{background:linear-gradient(135deg,rgba(25,195,145,.12),rgba(25,195,145,.03) 60%),#fff}
+.tema-btn svg{width:20px;height:20px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
 html{height:100%}
 html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-size:16px;overscroll-behavior:none}
@@ -298,6 +318,7 @@ button{cursor:pointer}
     <button class="icon-btn" id="b-menu" aria-label="Lista de empresas">☰</button>
     <div class="brand"><img src="icons/logo.png" alt=""><b>Sequoia</b></div>
     <button class="icon-btn mon-btn" id="b-mon" aria-label="Moneda">€</button>
+    <button class="icon-btn tema-btn" id="b-tema" aria-label="Fondo claro u oscuro"></button>
     <button class="icon-btn" id="b-eye" aria-label="Ocultar cifras">👁</button>
     <button class="icon-btn" id="b-info" aria-label="Cómo funciona">ⓘ</button>
   </div>
@@ -616,7 +637,7 @@ function previsionHTML(e) {
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b data-i="prev">Previsión de valor <span class="ii">ⓘ</span></b><span class="hero-sec">${a.n}</span></div>
     <div class="pv-grid">${caja("Pesimista", pv.pes, "var(--sell)")}${caja("Medio", pv.med, "var(--fair)")}${caja("Optimista", pv.opt, "var(--buy)")}</div>
     <div class="pv-bar"><i style="left:${x(pv.pes)}%;width:${x(pv.opt) - x(pv.pes)}%"></i><b style="left:${x(pv.med)}%"></b>${p == null ? "" : `<u style="left:${x(p)}%"></u>`}</div>
-    <p class="note" style="margin:8px 0 0">${pv.nota}. La raya blanca es el precio actual; el % indica cuánto subiría o bajaría hasta cada valor.</p></div>`;
+    <p class="note" style="margin:8px 0 0">${pv.nota}. La raya vertical es el precio actual; el % indica cuánto subiría o bajaría hasta cada valor.</p></div>`;
 }
 function mezclaHTML() {
   const a = ESC.find((x) => x.w === S.w) || ESC[0], ws = S.ws || [S.w];
@@ -680,7 +701,7 @@ function gauge(e, p) {
     <div class="fvtick" style="left:${x(rf.v)}%"></div>
     ${p == null ? "" : `<div class="marker" style="left:${Math.max(1, Math.min(99, x(p)))}%"></div>`}
     <div class="glab num" style="left:${b}%">${num(rf.buy, e.cur)}</div>
-    <div class="glab num" style="left:${x(rf.v)}%;color:#fff">valor ${num(rf.v, e.cur)}</div>
+    <div class="glab num" style="left:${x(rf.v)}%;color:var(--text)">valor ${num(rf.v, e.cur)}</div>
     <div class="glab num" style="left:${s}%">${num(rf.sell, e.cur)}</div>
   </div>`;
 }
@@ -718,7 +739,7 @@ function renderReco() {
       </div>
       ${gauge(e, p)}
       <div class="reco-esc">${ESC.map((x) => { const ok = cumple(e, x.w);
-        return `<span class="${ok ? "si" : ""}" style="${sel.includes(x.w) ? "outline:1px solid rgba(255,255,255,.25)" : ""}">${ok ? "✓ " : ""}${x.n}</span>`; }).join("")}</div>
+        return `<span class="${ok ? "si" : ""}" style="${sel.includes(x.w) ? "outline:1px solid var(--line)" : ""}">${ok ? "✓ " : ""}${x.n}</span>`; }).join("")}</div>
       <p class="note" style="margin:8px 0 0">${bajo != null && bajo >= 0 ? `Un ${nf(bajo, 1)}% por debajo del nivel de compra (${(ESC.find((x) => x.w === w0)).n.toLowerCase()}) · ` : ""}${NOMMK[TABMK[e.mk]]}</p>
     </button>`; };
   const grupo = (mk, t) => { const l = enCompra.filter((x) => x.e.mk === mk);
@@ -766,6 +787,7 @@ function segDatos(e) {
   return { desde, filas: out };
 }
 function dibujarSeg(cv, e) {
+  SEGC.p[1] = claro() ? "#a77b22" : "#f6d98b"; SEGC[0][1] = claro() ? "#16130c" : "#ffffff";
   const sd = segDatos(e), W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext("2d"); c.scale(dpr, dpr);
   if (!sd) { c.fillStyle = "#636a76"; c.font = "600 13px -apple-system"; c.textAlign = "center"; c.fillText("Cargando…", W / 2, H / 2); return; }
@@ -931,6 +953,8 @@ function elegir(t, scroll) {
 }
 
 // ---------- gráfico interactivo (canvas) ----------
+const claro = () => document.documentElement.dataset.tema === "claro";
+const TINTA = (a) => (claro() ? `rgba(22,19,12,${a})` : `rgba(255,255,255,${a})`);
 function dibujar(e) {
   const box = $("#chart"), cv = $("#cv"), tip = $("#tip");
   const s = serie(e.t);
@@ -978,7 +1002,7 @@ function dibujar(e) {
     const y0 = Y(rv[rv.length - 1][key]); if (y0 < T - 4 || y0 > H - B) return;
     c.font = "700 11px -apple-system"; c.fillStyle = col; c.textAlign = "right"; c.fillText(txt, W - 22, y0 - 5); };
   hl("sell", "rgba(255,90,110,.7)", [3, 4], "VENTA " + num(r0.sell, e.cur));
-  hl("v", "rgba(255,255,255,.85)", [7, 5], "VALOR " + num(r0.v, e.cur));
+  hl("v", TINTA(.85), [7, 5], "VALOR " + num(r0.v, e.cur));
   hl("buy", "rgba(34,211,166,.8)", [3, 4], "COMPRA " + num(r0.buy, e.cur));
   // media móvil de 200 sesiones (técnico)
   if (S.w > 0) { c.beginPath(); let st = false;
@@ -991,7 +1015,7 @@ function dibujar(e) {
   c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(X(i), Y(p[1])) : c.moveTo(X(i), Y(p[1])));
   c.lineTo(X(pts.length - 1), H - B); c.lineTo(X(0), H - B); c.closePath(); c.fillStyle = g; c.fill();
   c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(X(i), Y(p[1])) : c.moveTo(X(i), Y(p[1])));
-  c.strokeStyle = "#f6d98b"; c.lineWidth = 2.5; c.lineJoin = "round"; c.shadowColor = "rgba(227,191,99,.6)"; c.shadowBlur = 10; c.stroke(); c.shadowBlur = 0;
+  c.strokeStyle = claro() ? "#a77b22" : "#f6d98b"; c.lineWidth = 2.5; c.lineJoin = "round"; c.shadowColor = "rgba(227,191,99,.6)"; c.shadowBlur = 10; c.stroke(); c.shadowBlur = 0;
   // punto final
   const lx = X(pts.length - 1), ly = Y(last);
   c.beginPath(); c.arc(lx, ly, 6, 0, 7); c.fillStyle = COL[z]; c.shadowColor = COL[z]; c.shadowBlur = 16; c.fill(); c.shadowBlur = 0;
@@ -1256,6 +1280,17 @@ document.addEventListener("focusout", () => setTimeout(() => { if (!document.act
 $("#scrim").onclick = () => { cerrarDrawer(); cerrarSheet(); };
 $("#b-eye").onclick = () => { S.priv = !S.priv; render(); };
 $("#b-info").onclick = info;
+// Fondo claro / oscuro con un solo botón
+const SOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>';
+const LUNA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+function aplicarTema(t) {
+  document.documentElement.dataset.tema = t; store.set("sq-tema", t);
+  $("#b-tema").innerHTML = t === "claro" ? LUNA : SOL; $("#b-tema").style.color = "var(--gold)";
+  $("#m-tc").content = t === "claro" ? "#f6f4ee" : "#0a0d12";
+  $("#m-sb").content = t === "claro" ? "default" : "black-translucent";
+}
+aplicarTema(document.documentElement.dataset.tema || "claro");
+$("#b-tema").onclick = () => { aplicarTema(document.documentElement.dataset.tema === "claro" ? "oscuro" : "claro"); render(); };
 // Explicaciones breves al tocar cada dato
 const AYUDA = {
   ref: ["Valor de referencia", "El precio que el escenario elegido considera justo.",

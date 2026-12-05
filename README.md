@@ -19,3 +19,7 @@ App para el móvil que compara la cotización de las 35 empresas del IBEX 35 y d
 
 ## Instalar en el iPhone
 Safari → abre la dirección de Vercel → Compartir → **Añadir a pantalla de inicio**. Ábrela desde el icono y, en Mi cartera, pulsa **Activar avisos** (iOS 16.4 o superior).
+
+## Diseño fijado por el usuario
+
+- **Barra de pestañas inferior:** pegada abajo con la zona segura completa del iPhone (`padding-bottom: env(safe-area-inset-bottom)`). No cambiar su posición.

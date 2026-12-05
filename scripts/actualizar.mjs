@@ -50,7 +50,9 @@ const SEC = { // roe, g, r, gt, m
   telecom: [0.15, 0.01, 0.085, 0.01, 0.25], retail: [0.40, 0.06, 0.08, 0.03, 0.20], media: [0.20, 0.05, 0.09, 0.025, 0.25],
   health: [0.18, 0.06, 0.085, 0.03, 0.25], fin: [0.25, 0.08, 0.09, 0.03, 0.25], materials: [0.15, 0.04, 0.09, 0.025, 0.30],
   reit: [null, 0.04, 0.08, 0.025, 0.25],
-  hardware: [0.20, 0.05, 0.10, 0.025, 0.35], // fabricantes de equipos y ensambladores: márgenes bajos y muy cíclicos
+  hardware: [0.20, 0.05, 0.10, 0.025, 0.35],
+  auto: [0.15, 0.03, 0.10, 0.02, 0.35], // fabricantes y proveedores de automóvil: muy cíclicos y con márgenes bajos
+  ciclico: [0.20, 0.04, 0.095, 0.025, 0.30], // vivienda, hoteles, casinos, cruceros // fabricantes de equipos y ensambladores: márgenes bajos y muy cíclicos
 };
 const SECN = { "Information Technology": "Tecnología", "Communication Services": "Comunicación", "Consumer Discretionary": "Consumo cíclico",
   "Consumer Staples": "Consumo básico", Energy: "Energía", Financials: "Finanzas", "Health Care": "Salud", Industrials: "Industria",
@@ -58,7 +60,7 @@ const SECN = { "Information Technology": "Tecnología", "Communication Services"
 function grupo(gs, gi) {
   if (gs === "Information Technology") return /Semiconductor/.test(gi) ? "semi" : /Software/.test(gi) ? "software" : /Hardware|Manufacturing Services|Electronic Components|Communications Equipment/.test(gi) ? "hardware" : "tech";
   if (gs === "Communication Services") return /Telecommunication/.test(gi) ? "telecom" : "media";
-  if (gs === "Consumer Discretionary") return "retail";
+  if (gs === "Consumer Discretionary") return /Automo|Auto Parts|Tires/.test(gi) ? "auto" : /Homebuild|Hotels|Casinos|Cruise|Leisure|Restaurants/.test(gi) && !/Restaurants/.test(gi) ? "ciclico" : "retail";
   if (gs === "Consumer Staples") return "staples";
   if (gs === "Energy") return "energy";
   if (gs === "Financials") return /Banks/.test(gi) ? "bank" : /Investment Banking/.test(gi) ? "invbank" : "fin";

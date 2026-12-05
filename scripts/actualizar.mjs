@@ -260,11 +260,11 @@ try {
       if (roe != null) { const re = fd.returnOnEquity?.raw; if (re > 0) roe = Math.min(1, Math.max(0.08, re)); if (g >= roe) g = roe * 0.6; }
       // balance y creación de valor: mucha deuda sube el riesgo; si el ROIC no supera al WACC, crecer no añade valor
       const fu0 = fundamentales[x.t] || {};
-      if (fu0.deudaEbitda != null && fu0.deudaEbitda > 3 && !["bank", "invbank", "fin", "reit"].includes(g0)) {
+      if (fu0.deudaEbitda != null && fu0.deudaEbitda > 3 && !["bank", "invbank", "fin", "reit", "utility", "telecom"].includes(g0)) { // eléctricas, telecos y REIT viven con más deuda por naturaleza
         const ex = Math.min(3, fu0.deudaEbitda - 3); r += 0.01 * ex; m = Math.min(0.45, m + 0.05); conf = "baja";
         base += `. Riesgo extra por deuda (${String(fu0.deudaEbitda).replace(".", ",")} veces el EBITDA)`;
       }
-      if (fu0.roic != null && fu0.wacc != null && fu0.roic < fu0.wacc + 1 && g > 0.02) { g = 0.02; base += ". Crecimiento limitado: su rentabilidad no supera su coste de capital"; }
+      if (fu0.roic != null && fu0.wacc != null && fu0.roic < fu0.wacc + 1 && g > 0.02 && !["bank", "invbank", "fin", "reit", "utility"].includes(g0)) { g = 0.02; base += ". Crecimiento limitado: su rentabilidad no supera su coste de capital"; }
       let fv = null, pes = null, opt = null;
       if (E > 0 && sh) {
         const f = (e_, g_, r_, gt_) => valorar(e_, roe, g_, r_, gt_) / sh;

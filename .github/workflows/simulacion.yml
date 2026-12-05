@@ -1,0 +1,31 @@
+# Sequoia · Simulación con dinero ficticio: revisa compras y ventas cada 20 minutos con la bolsa abierta.
+# Cubre la Bolsa de Madrid (9:00–17:30) y Wall Street (15:30–22:00, hora de Madrid), en invierno y en verano.
+name: Simulación
+on:
+  schedule:
+    - cron: "*/20 7-21 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: simulacion
+  cancel-in-progress: false
+jobs:
+  simular:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Simular
+        run: node scripts/simular.mjs
+      - name: Guardar
+        run: |
+          git config user.name "sequoia-bot"
+          git config user.email "sequoia-bot@users.noreply.github.com"
+          git add data/simulacion.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Simulación $(date -u +%Y-%m-%dT%H:%M)"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done

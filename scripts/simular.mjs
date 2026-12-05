@@ -1,0 +1,185 @@
+// Sequoia · Simulación de operaciones a muy corto plazo con dinero ficticio (3.000 €)
+// Se ejecuta cada 20 minutos en horario de bolsa (GitHub Actions) con la cotización del momento de Yahoo Finance.
+// Solo IBEX 35, S&P 500 y Nasdaq 100. Nada de materias primas.
+// Estrategia: mucho peso del análisis fundamental y del corto plazo, algo del resto de escenarios.
+// No espera a la zona de "oportunidad" completa: entra cuando el precio está claramente por debajo de su valor
+// y el día acompaña (rebote intradía), y sale rápido: objetivo, stop o como mucho 3 sesiones.
+import fs from "node:fs";
+
+const F = "data/simulacion.json";
+const UA = { "User-Agent": "Mozilla/5.0 (Sequoia app; +https://github.com/peteiroia/sequoia)" };
+const CAPITAL = 3000;
+const MAXPOS = 3;            // posiciones a la vez
+const MAXSES = 3;            // sesiones como mucho por operación
+const IRPF = 0.19;           // tipo del ahorro hasta 6.000 € de ganancia
+const TOBIN = 0.002;         // impuesto sobre transacciones financieras (compras de acciones españolas)
+const CAMBIO = 0.011657;     // diferencia de cambio euro/dólar de tu banco, en cada conversión
+const COMISION = 0;          // comisión fija por orden (€). Cámbiala si tu bróker cobra
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rd = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
+const es = (x, n = 1) => String(rd(x, n)).replace(".", ",");
+const lee = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
+
+async function vivo(sym) {
+  for (let k = 0; k < 3; k++) {
+    try {
+      const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=5m&includePrePost=false`, { headers: UA });
+      if (r.status === 429) { await sleep(1500 * (k + 1)); continue; }
+      if (!r.ok) return null;
+      const x = (await r.json())?.chart?.result?.[0]; const m = x?.meta;
+      if (!m || !(m.regularMarketPrice > 0)) return null;
+      const q = x.indicators?.quote?.[0] || {}, c = (q.close || []).filter((v) => v > 0), o = (q.open || []).find((v) => v > 0);
+      const reg = m.currentTradingPeriod?.regular, ahora = Date.now() / 1000;
+      return {
+        p: m.regularMarketPrice, prev: m.chartPreviousClose ?? m.previousClose ?? null, ab: o ?? null,
+        p30: c.length > 6 ? c[c.length - 7] : c[0] ?? null, // precio de hace ~30 min
+        abierto: !!reg && ahora >= reg.start && ahora < reg.end && ahora - (m.regularMarketTime || 0) < 1800,
+        min: reg ? (ahora - reg.start) / 60 : 0, resta: reg ? (reg.end - ahora) / 60 : 0,
+      };
+    } catch { await sleep(800); }
+  }
+  return null;
+}
+async function lote(syms, n = 8) {
+  const out = {}; let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < syms.length) { const s = syms[i++]; out[s] = await vivo(s); await sleep(120); } }));
+  return out;
+}
+// sesiones hábiles entre dos fechas (lunes a viernes)
+function sesiones(a, b) { let n = 0; const d = new Date(a + "T12:00:00Z"), z = new Date(b + "T12:00:00Z");
+  while (d < z) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w && w < 6) n++; } return n; }
+const hoyMad = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
+
+// ---------- datos de la app ----------
+const V = lee("data/valoraciones.json", { empresas: [] }).empresas, A = lee("data/auto.json", { empresas: [] }).empresas;
+const RES = lee("data/resumen.json", { datos: {} }), R = RES.datos, AN = lee("data/analistas.json", { datos: {} }).datos;
+const IX = lee("data/indices.json", { SP: [], NDX: [] }), enIx = new Set([...IX.SP, ...IX.NDX]);
+const ya = new Set(V.map((e) => e.t));
+const UNI = V.concat(A.filter((e) => !ya.has(e.t))).filter((e) => (e.mk === "ES" || (e.mk === "US" && enIx.has(e.t))) && e.y && e.fv > 0);
+const idx = Object.fromEntries(UNI.map((e) => [e.t, e]));
+
+// Valores de referencia de los 6 escenarios (igual que en la app)
+function refs(e) {
+  const r = R[e.t] || {}, vt = r.m50 && r.m200 ? (r.m50 + r.m200) / 2 : null, f = e.fv, mix = (w) => (vt ? (1 - w) * f + w * vt : f);
+  return { F: f, L: mix(0.15), M: mix(0.3), C: mix(0.4), T: vt, A: AN[e.t]?.m || null };
+}
+// Objetivo combinado: 40% fundamental, 40% corto plazo, 20% el resto (largo, medio, técnico y analistas)
+function objetivo(e) {
+  const x = refs(e), resto = [x.L, x.M, x.T, x.A].filter((v) => v > 0);
+  return 0.4 * x.F + 0.4 * x.C + 0.2 * (resto.length ? resto.reduce((a, b) => a + b, 0) / resto.length : x.F);
+}
+const zonas = (e, p) => Object.fromEntries(Object.entries(refs(e)).map(([k, v]) => [k, !v ? null : p < v * (1 - e.m) ? "compra" : p > v * (1 + e.m) ? "venta" : "mantener"]));
+// objetivo y stop según lo que se mueve el valor en un día normal
+function niveles(e) {
+  const sig = R[e.t]?.sig || 0.15, dia = sig / Math.sqrt(126);
+  let tp = Math.min(0.05, Math.max(0.02, 1.5 * dia)), sl = Math.min(0.04, Math.max(0.015, 1.2 * dia));
+  if (e.mk === "US") tp += 2 * CAMBIO; // el cambio de divisa se come ~2,3% ida y vuelta
+  return { tp, sl };
+}
+
+// ---------- estado ----------
+const hoy = hoyMad();
+let S = lee(F, null);
+if (!S) S = { inicio: hoy, capital: CAPITAL, caja: CAPITAL, pos: [], ops: [], evol: [{ f: hoy, v: CAPITAL }],
+  reglas: { maxpos: MAXPOS, maxses: MAXSES, irpf: IRPF, tobin: TOBIN, cambio: CAMBIO, comision: COMISION } };
+const opsAntes = S.ops.length;
+
+const ref = await lote(["^IBEX", "^GSPC", "EURUSD=X"]);
+const abierto = { ES: !!ref["^IBEX"]?.abierto, US: !!ref["^GSPC"]?.abierto };
+const fx = ref["EURUSD=X"]?.p || RES.eurusd || RES.fx?.EURUSD || 1.08;
+console.log("Abierto:", abierto, "EURUSD", fx);
+if (!abierto.ES && !abierto.US) { console.log("Bolsas cerradas: nada que hacer"); process.exit(0); }
+
+const aEur = (v, cur, rate = fx) => (cur === "USD" ? v / rate : v);
+let realizado = S.ops.filter((o) => o.tipo === "venta").reduce((a, o) => a + o.res, 0);
+const nid = () => (S.ops.reduce((a, o) => Math.max(a, o.id || 0), 0) + 1);
+
+// ---------- 1) ventas ----------
+const vivos = await lote(S.pos.map((x) => x.y));
+for (const x of [...S.pos]) {
+  if (!abierto[x.mk]) continue;
+  const q = vivos[x.y]; if (!q || !q.abierto) continue;
+  const p = q.p, e = idx[x.t], g = p / x.pe - 1, ses = sesiones(x.dia, hoy);
+  x.pu = p; x.fu = new Date().toISOString();
+  let motivo = null;
+  if (g >= x.tp) motivo = `Objetivo alcanzado (+${es(x.tp * 100)}%)`;
+  else if (g <= -x.sl) motivo = `Stop de pérdidas (−${es(x.sl * 100)}%)`;
+  else if (e && p >= refs(e).C && g > (x.mk === "US" ? 2.5 * CAMBIO : 0.004)) motivo = "Llegó a su valor de corto plazo";
+  else if (ses >= MAXSES && q.resta < 45) motivo = `Plazo máximo (${MAXSES} sesiones)`;
+  else if (ses >= MAXSES + 1) motivo = `Plazo máximo (${MAXSES} sesiones)`;
+  if (!motivo) continue;
+  const bruto = x.acc * p, entra = aEur(bruto, x.cur) * (x.cur === "USD" ? 1 - CAMBIO : 1) - COMISION;
+  const costes = (x.cur === "USD" ? aEur(bruto, x.cur) * CAMBIO : 0) + COMISION;
+  const res = entra - x.coste;
+  const antes = IRPF * Math.max(0, realizado); realizado += res; const irpf = IRPF * Math.max(0, realizado) - antes;
+  S.caja += entra;
+  S.ops.push({ id: nid(), f: new Date().toISOString(), tipo: "venta", t: x.t, n: x.n, mk: x.mk, cur: x.cur, acc: x.acc, p: rd(p, 4), fx: rd(fx, 4),
+    importe: rd(entra), costes: rd(costes), res: rd(res), pct: rd((res / x.coste) * 100), irpf: rd(irpf), ses, motivo, compra: x.id, zonas: x.zonas });
+  S.pos = S.pos.filter((y) => y !== x);
+  console.log("VENTA", x.t, motivo, rd(res));
+}
+
+// ---------- 2) compras ----------
+const vendidosHoy = new Set(S.ops.filter((o) => o.tipo === "venta" && o.f.slice(0, 10) >= hoy).map((o) => o.t));
+const huecos = MAXPOS - S.pos.length;
+if (huecos > 0) {
+  // preselección con el cierre anterior: fiables, por debajo de su valor y sin sobrecompra
+  const pre = UNI.filter((e) => abierto[e.mk] && e.conf !== "baja" && !S.pos.some((x) => x.t === e.t) && !vendidosHoy.has(e.t)).map((e) => {
+    const r = R[e.t]; if (!r || !r.p || r.rsi == null) return null;
+    const o = objetivo(e), up = o / r.p - 1;
+    if (up < 0.06 || e.fv / r.p > 1.8 || r.rsi > 62 || r.rsi < 25) return null; // >80% de potencial: dato poco fiable
+    return { e, up };
+  }).filter(Boolean).sort((a, b) => b.up - a.up).slice(0, 60);
+  const q = await lote(pre.map((x) => x.e.y));
+  const cand = [];
+  for (const { e } of pre) {
+    const v = q[e.y]; if (!v || !v.abierto || v.min < 15 || v.resta < 15) continue; // ni los primeros ni los últimos 15 minutos
+    const p = v.p, r = R[e.t], x = refs(e), o = objetivo(e), up = o / p - 1, { tp, sl } = niveles(e);
+    const dia = v.prev ? p / v.prev - 1 : 0;
+    // valor: por debajo de su valor fundamental y de su valor a corto plazo (sin exigir la zona de oportunidad completa)
+    if (!(p < x.F * 0.92 && p < x.C * 0.97)) continue;
+    // margen suficiente: el objetivo combinado deja al menos dos veces el objetivo de la operación
+    if (up < Math.max(0.06, 2 * tp)) continue;
+    // momento: no comprar en caída libre; que esté rebotando en el día
+    if (dia < -0.035 || dia > 0.03) continue;
+    if (!(v.p30 && p >= v.p30) || !(v.ab && p >= v.ab * 0.995)) continue;
+    // que los analistas también vean recorrido (si hay al menos 3), para no fiarse de una valoración aislada
+    const an = AN[e.t]; if (an && an.n >= 3 && an.m > 0 && an.m < p * 1.05) continue;
+    const macdOK = r.macd != null && r.msen != null ? r.macd - r.msen > -Math.abs(r.msen) * 0.15 : true;
+    if (!macdOK) continue;
+    const z = zonas(e, p), nOp = Object.values(z).filter((s) => s === "compra").length;
+    const score = Math.min(up, 0.4) + 0.01 * nOp + (r.rsi < 40 ? 0.01 : 0) - (e.mk === "US" ? 2 * CAMBIO : 0);
+    cand.push({ e, p, up, tp, sl, z, nOp, score, rsi: r.rsi, dia });
+  }
+  cand.sort((a, b) => b.score - a.score);
+  let n = 0;
+  for (const c of cand) {
+    if (S.pos.length >= MAXPOS || n >= 2) break;
+    const libres = MAXPOS - S.pos.length, pres = Math.min(S.caja, S.caja / libres);
+    const unidad = aEur(c.p, c.e.cur) * (c.e.cur === "USD" ? 1 + CAMBIO : 1 + TOBIN);
+    const acc = Math.floor((pres - COMISION) / unidad); if (acc < 1 || acc * unidad < 250) continue;
+    const bruto = acc * c.p, base = aEur(bruto, c.e.cur);
+    const costes = (c.e.cur === "USD" ? base * CAMBIO : base * TOBIN) + COMISION, coste = base + costes;
+    if (coste > S.caja + 0.01) continue;
+    S.caja -= coste;
+    const id = nid(), zs = Object.entries(c.z).filter(([, s]) => s === "compra").map(([k]) => k);
+    const motivo = `${es(c.up * 100)}% por debajo de su objetivo combinado · ${zs.length ? "oportunidad en " + zs.length + " de 6 escenarios" : "bajo su valor teórico, sin llegar a la zona de oportunidad"} · RSI ${Math.round(c.rsi)} · rebotando en el día`;
+    S.ops.push({ id, f: new Date().toISOString(), tipo: "compra", t: c.e.t, n: c.e.n, mk: c.e.mk, cur: c.e.cur, acc, p: rd(c.p, 4), fx: rd(fx, 4),
+      importe: rd(coste), costes: rd(costes), motivo, zonas: zs, obj: rd(c.p * (1 + c.tp), 4), stop: rd(c.p * (1 - c.sl), 4) });
+    S.pos.push({ id, t: c.e.t, y: c.e.y, n: c.e.n, mk: c.e.mk, cur: c.e.cur, acc, pe: c.p, fx, coste: rd(coste), dia: hoy, f: new Date().toISOString(),
+      tp: rd(c.tp, 4), sl: rd(c.sl, 4), obj: rd(c.p * (1 + c.tp), 4), stop: rd(c.p * (1 - c.sl), 4), zonas: zs, motivo, pu: c.p });
+    n++; console.log("COMPRA", c.e.t, acc, c.p, motivo);
+  }
+}
+
+// ---------- 3) patrimonio ----------
+const valPos = S.pos.reduce((a, x) => a + aEur(x.acc * (x.pu || x.pe), x.cur), 0);
+const pat = rd(S.caja + valPos);
+const ev = S.evol[S.evol.length - 1];
+if (ev && ev.f === hoy) ev.v = pat; else S.evol.push({ f: hoy, v: pat });
+S.caja = rd(S.caja); S.fx = rd(fx, 4); S.act = new Date().toISOString();
+// solo se guarda si hubo operaciones o una vez por hora (para no desplegar la web cada 20 minutos)
+if (S.ops.length !== opsAntes || new Date().getUTCMinutes() < 20 || process.env.FORZAR) {
+  fs.writeFileSync(F, JSON.stringify(S, null, 1));
+  console.log("Guardado. Patrimonio", pat, "caja", S.caja, "posiciones", S.pos.map((x) => x.t).join(","));
+} else console.log("Sin cambios que guardar. Patrimonio", pat);

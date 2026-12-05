@@ -1,0 +1,22 @@
+{
+ "inicio": "2026-12-07",
+ "capital": 3000,
+ "caja": 3000,
+ "pos": [],
+ "ops": [],
+ "evol": [
+  {
+   "f": "2026-12-05",
+   "v": 3000
+  }
+ ],
+ "reglas": {
+  "maxpos": 3,
+  "maxses": 3,
+  "irpf": 0.19,
+  "tobin": 0.002,
+  "cambio": 0.011657,
+  "comision": 0
+ },
+ "act": null
+}

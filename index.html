@@ -147,6 +147,11 @@ button{cursor:pointer}
 .tabbar button span{font-size:20px;line-height:1}
 .tabbar button{white-space:nowrap;letter-spacing:-.02em;font-size:11px;min-width:0}
 .tabbar .in{gap:2px}
+.tabbar button{flex:1 1 auto}
+.tabbar .in em{font-size:9.5px;letter-spacing:-.01em}
+.simt{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}.simt th{font-weight:600;color:var(--mut);text-align:right;padding:4px 2px}.simt th:first-child,.simt td:first-child{text-align:left}.simt td{padding:6px 2px;border-top:1px solid var(--line);text-align:right}
+.simop{padding:10px 0;border-top:1px solid var(--line);margin-top:8px}.simh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.simb{font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px}.simb.compra{color:var(--buy);border:1px solid var(--buy)}.simb.venta{color:var(--sell);border:1px solid var(--sell)}
 .star{font-size:24px;line-height:1;color:var(--mut);vertical-align:2px;padding:0 4px}
 .seg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
 .seg-top .star{font-size:18px}
@@ -336,6 +341,7 @@ button{cursor:pointer}
   .tabbar button{flex-direction:row!important;justify-content:center!important;align-items:center!important;gap:8px!important;padding:6px 0!important}
   .tabbar .ti,.tabbar .ti svg{width:24px;height:24px}
   .tabbar em{font-size:12px;height:auto;line-height:1}
+  .tabbar .in em{font-size:12px}
   .chart{height:calc(100vh - 150px);min-height:220px}
   .pills .pill{padding:8px}
 }
@@ -371,6 +377,7 @@ button{cursor:pointer}
   <button data-tab="fav"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.55 5.3 5.8.8-4.2 4.05 1 5.75L12 16.8l-5.15 2.7 1-5.75-4.2-4.05 5.8-.8z"/></svg></i><em>Favoritos</em></button>
   <button data-tab="reco"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 8 8.6h2.3L6.8 13.2h3L6.3 17.8h11.4l-3.5-4.6h3l-3.5-4.6H16z"/><path d="M12 17.8v3.2"/></svg></i><em>Oportunidades</em></button>
   <button data-tab="cartera"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.6" rx="2.4"/><path d="M8.8 7.4V5.6c0-.9.7-1.6 1.6-1.6h3.2c.9 0 1.6.7 1.6 1.6v1.8"/><path d="M3.2 12.6h17.6"/></svg></i><em>Mi cartera</em></button>
+  <button data-tab="sim"><i class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5h5"/><path d="M10.5 3.5v5.6L5.2 18.2c-.7 1.2.2 2.3 1.4 2.3h10.8c1.2 0 2.1-1.1 1.4-2.3l-5.3-9.1V3.5"/><path d="M7.6 14.5h8.8"/></svg></i><em>Simulación</em></button>
 </div></nav>
 
 <div class="mk-menu" id="mk-menu" role="menu">
@@ -569,11 +576,11 @@ async function cargar() {
   setWs(store.get("sq-ws", [S.w]), true);
   S.fav = store.get("sq-fav", []);
   S.favD = store.get("sq-favD", {}); S.segR = store.get("sq-segR", "fav");
-  S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", fav: "EUR", inicio: "EUR", div: "EUR", cartera: "EUR" }, store.get("sq-monT", {}));
+  S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", fav: "EUR", inicio: "EUR", div: "EUR", cartera: "EUR", sim: "EUR" }, store.get("sq-monT", {}));
   try { const a = await fetch("data/analistas.json", { cache: "no-cache" }); if (a.ok) { const aj = await a.json(); S.an = aj.datos || {}; S.anH = aj.hist || {}; } } catch {}
   try { const h = await fetch("data/historial.json", { cache: "no-cache" }); if (h.ok) S.hist = (await h.json()).datos || {}; } catch {}
   const h = location.hash.slice(1).split("/");
-  if (["inicio", "es", "us", "mp", "cartera", "reco", "fav", "div"].includes(h[0])) S.tab = h[0];
+  if (["inicio", "es", "us", "mp", "cartera", "reco", "fav", "div", "sim"].includes(h[0])) S.tab = h[0];
   if (h[1] && emp(h[1])) S.sel[TABMK[emp(h[1]).mk]] = h[1];
   render();
 }
@@ -593,6 +600,7 @@ function render() {
   if (S.tab === "fav") return renderFav();
   if (S.tab === "inicio") return renderInicio();
   if (S.tab === "div") return renderDiv();
+  if (S.tab === "sim") return renderSim();
   renderMercado();
 }
 
@@ -1452,6 +1460,94 @@ function info() {
   abrirSheet(); $("#b-close").onclick = cerrarSheet;
 }
 
+// ---------- Simulación (dinero ficticio) ----------
+async function renderSim() {
+  const v = $("#view");
+  if (!S.sim || Date.now() - (S.simT || 0) > 120000) {
+    try { const r = await fetch("data/simulacion.json", { cache: "no-cache" }); if (r.ok) { S.sim = await r.json(); S.simT = Date.now(); } } catch {}
+  }
+  if (S.tab !== "sim") return;
+  const D = S.sim;
+  if (!D) { v.innerHTML = `<div class="card">Todavía no hay datos de la simulación.</div>`; return; }
+  const eu = (x, d = 2) => (x == null || !isFinite(x) ? "—" : nf(x, d) + " €"), sg = (x, d = 2) => (x > 0 ? "+" : "") + eu(x, d);
+  const cl = (x) => (x > 0 ? "pos" : x < 0 ? "neg" : ""), pr = (x, cur) => nf(x, x < 10 ? 3 : 2) + (cur === "USD" ? " $" : " €");
+  const fx = S.pre?.eurusd || D.fx || 1.08, aE = (x, cur) => (cur === "USD" ? x / fx : x);
+  const fh = (s) => { const d = new Date(s); return d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", timeZone: "Europe/Madrid" }) + " " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }); };
+  // posiciones a precio del momento (si la app lo tiene) o al último revisado
+  const ents = D.pos.map((x) => emp(x.t)).filter(Boolean);
+  if (ents.length && !S.simVivo) { S.simVivo = 1; pedirVivo(ents).then((ok) => { S.simVivo = 0; if (ok && S.tab === "sim") renderSim(); }); }
+  const pos = D.pos.map((x) => { const e = emp(x.t), l = e && vivo(e), p = (l && l.p) || x.pu || x.pe;
+    const val = aE(x.acc * p, x.cur) * (x.cur === "USD" ? 1 - D.reglas.cambio : 1); return { ...x, p, val, lat: val - x.coste, g: p / x.pe - 1 }; });
+  const ventas = D.ops.filter((o) => o.tipo === "venta");
+  const real = ventas.reduce((a, o) => a + o.res, 0), lat = pos.reduce((a, x) => a + x.lat, 0);
+  const irpf = D.reglas.irpf * Math.max(0, real), pat = D.caja + pos.reduce((a, x) => a + x.val, 0);
+  const tot = pat - D.capital, neto = tot - irpf, gan = ventas.filter((o) => o.res > 0), per = ventas.filter((o) => o.res <= 0);
+  const costes = D.ops.reduce((a, o) => a + (o.costes || 0), 0);
+  const media = (l) => (l.length ? l.reduce((a, o) => a + o.res, 0) / l.length : null);
+  const mejor = ventas.reduce((a, o) => (!a || o.res > a.res ? o : a), null), peor = ventas.reduce((a, o) => (!a || o.res < a.res ? o : a), null);
+  const fila = (k, val, c = "") => `<div><div class="l">${k}</div><div class="v num ${c}">${val}</div></div>`;
+  const grupo = (n, l) => { const r = l.reduce((a, o) => a + o.res, 0), w = l.filter((o) => o.res > 0).length;
+    return `<tr><td>${n}</td><td class="num">${l.length}</td><td class="num">${l.length ? Math.round((w / l.length) * 100) + "%" : "—"}</td><td class="num ${cl(r)}">${l.length ? sg(r) : "—"}</td></tr>`; };
+  // gráfico de patrimonio
+  const ev = (D.evol || []).slice(); if (!ev.length || ev[ev.length - 1].f !== new Date().toISOString().slice(0, 10)) ev.push({ f: "hoy", v: pat });
+  let svg = "";
+  if (ev.length > 1) { const W = 320, H = 90, vs = ev.map((x) => x.v).concat(D.capital), lo = Math.min(...vs), hi = Math.max(...vs), k = hi - lo || 1;
+    const X = (i) => 4 + (i * (W - 8)) / (ev.length - 1), Y = (x) => H - 6 - ((x - lo) / k) * (H - 12);
+    svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:110px;margin-top:8px"><line x1="0" x2="${W}" y1="${Y(D.capital)}" y2="${Y(D.capital)}" stroke="var(--mut)" stroke-dasharray="3 4" stroke-width="1"/><polyline fill="none" stroke="var(--gold, #c9a14a)" stroke-width="2" points="${ev.map((x, i) => X(i) + "," + Y(x.v)).join(" ")}"/></svg>
+      <div class="hero-sec" style="display:flex;justify-content:space-between"><span>${ev[0].f.split("-").reverse().join("/")}</span><span>línea discontinua: capital inicial</span><span>hoy</span></div>`; }
+  v.innerHTML = `
+    <div class="card total">
+      <div class="l">Simulación · dinero ficticio <span class="ii" data-i="sim">ⓘ</span></div>
+      <div class="big num">${eu(pat)}</div>
+      <div class="res num ${cl(tot)}">${sg(tot)} · ${pct((tot / D.capital) * 100, 2)}</div>
+      <div class="hero-sec" style="margin-top:4px">Neto tras IRPF (19% de lo ganado): <b class="num ${cl(neto)}">${sg(neto)} · ${pct((neto / D.capital) * 100, 2)}</b></div>
+      <div class="sub"><span>Capital inicial <b class="num">${eu(D.capital, 0)}</b></span><span>Desde ${D.inicio.split("-").reverse().join("/")}</span></div>
+      ${svg}
+    </div>
+    <div class="card"><b>Resumen</b>
+      <div class="pos-grid" style="margin-top:10px">
+        ${fila("Dinero en caja", eu(D.caja))}
+        ${fila("Invertido ahora", eu(pos.reduce((a, x) => a + x.coste, 0)))}
+        ${fila("Ganancia realizada (ventas)", sg(real), cl(real))}
+        ${fila("Ganancia latente (abiertas)", sg(lat), cl(lat))}
+        ${fila("IRPF estimado (19%)", eu(irpf))}
+        ${fila("Resultado neto", sg(neto), cl(neto))}
+        ${fila("Operaciones cerradas", ventas.length)}
+        ${fila("Aciertos", ventas.length ? Math.round((gan.length / ventas.length) * 100) + "% (" + gan.length + " de " + ventas.length + ")" : "—")}
+        ${fila("Ganancia media", gan.length ? sg(media(gan)) : "—", "pos")}
+        ${fila("Pérdida media", per.length ? sg(media(per)) : "—", "neg")}
+        ${fila("Mejor operación", mejor ? esc(mejor.n) + " " + sg(mejor.res) : "—")}
+        ${fila("Peor operación", peor ? esc(peor.n) + " " + sg(peor.res) : "—")}
+        ${fila("Costes pagados", eu(costes))}
+        ${fila("Duración media", ventas.length ? nf(ventas.reduce((a, o) => a + (o.ses || 0), 0) / ventas.length, 1) + " sesiones" : "—")}
+      </div>
+      <div class="hero-sec" style="margin-top:8px">Última revisión: ${D.act ? fh(D.act) : "aún ninguna (empieza con la próxima apertura de bolsa)"}</div>
+    </div>
+    <div class="card"><b>¿Funcionan las oportunidades?</b>
+      <table class="simt"><tr><th></th><th>Ops.</th><th>Aciertos</th><th>Resultado</th></tr>
+        ${grupo("En zona de oportunidad (algún escenario)", ventas.filter((o) => (o.zonas || []).length))}
+        ${grupo("Solo por debajo de su valor teórico", ventas.filter((o) => !(o.zonas || []).length))}
+        ${grupo("Oportunidad en fundamental", ventas.filter((o) => (o.zonas || []).includes("F")))}
+        ${grupo("Oportunidad en corto plazo", ventas.filter((o) => (o.zonas || []).includes("C")))}
+        ${grupo("IBEX 35", ventas.filter((o) => o.mk === "ES"))}
+        ${grupo("EE. UU.", ventas.filter((o) => o.mk === "US"))}
+      </table></div>
+    <div class="card"><b>Posiciones abiertas (${pos.length} de ${D.reglas.maxpos})</b>
+      ${pos.length ? pos.map((x) => `<div class="simop">
+        <div class="simh"><b>${esc(x.n)}</b><span class="num ${cl(x.lat)}">${pct(x.g * 100, 2)} · ${sg(x.lat)}</span></div>
+        <div class="hero-sec">${x.acc} acciones · compra ${pr(x.pe, x.cur)} · ahora ${pr(x.p, x.cur)} · objetivo ${pr(x.obj, x.cur)} · stop ${pr(x.stop, x.cur)} · desde ${fh(x.f)}</div>
+        <div class="hero-sec">${esc(x.motivo)}</div></div>`).join("") : `<div class="hero-sec" style="margin-top:8px">Ninguna ahora mismo.</div>`}
+    </div>
+    <div class="card"><b>Histórico de operaciones (${D.ops.length})</b>
+      ${D.ops.length ? D.ops.slice().reverse().map((o) => `<div class="simop">
+        <div class="simh"><span><span class="simb ${o.tipo}">${o.tipo === "compra" ? "Compra" : "Venta"}</span> <b>${esc(o.n)}</b></span><span class="hero-sec">${fh(o.f)}</span></div>
+        <div class="hero-sec">${o.acc} × ${pr(o.p, o.cur)} = ${eu(o.importe)}${o.costes ? " · costes " + eu(o.costes) : ""}</div>
+        ${o.tipo === "venta" ? `<div class="num ${cl(o.res)}" style="font-weight:700">${sg(o.res)} (${pct(o.pct, 2)}) · IRPF ${o.irpf >= 0 ? eu(o.irpf) : "compensa " + eu(-o.irpf)} · ${o.ses} ${o.ses === 1 ? "sesión" : "sesiones"}</div>` : ""}
+        <div class="hero-sec">${esc(o.motivo)}</div></div>`).join("") : `<div class="hero-sec" style="margin-top:8px">Aún no hay operaciones. La simulación revisa el mercado cada 20 minutos con la bolsa abierta.</div>`}
+    </div>
+    <div class="aviso-legal"><b>Simulación con dinero ficticio.</b> Esto no es una recomendación de compra o inversión, sino un análisis para estudiar las oportunidades de inversión. Solo IBEX 35, S&P 500 y Nasdaq 100. Precios de Yahoo Finance (pueden ir hasta 15 minutos retrasados). Incluye el impuesto sobre transacciones financieras (0,2% al comprar acciones españolas) y el cambio euro/dólar de tu banco (${nf(D.reglas.cambio * 100, 2)}% en cada conversión)${D.reglas.comision ? "" : "; sin comisión del bróker"}. IRPF estimado al 19%, compensando pérdidas con ganancias.</div>`;
+}
+
 // ---------- eventos ----------
 const menuMk = (on) => $("#mk-menu").classList.toggle("on", on ?? !$("#mk-menu").classList.contains("on"));
 document.querySelectorAll("[data-mkm]").forEach((b) => b.onclick = () => { menuMk(false); const k = b.dataset.mkm; k === "NDX" || k === "SP" ? irA("us", k) : irA(k); });
@@ -1483,6 +1579,12 @@ aplicarTema(document.documentElement.dataset.tema || "claro");
 $("#b-tema").onclick = () => { aplicarTema(document.documentElement.dataset.tema === "claro" ? "oscuro" : "claro"); render(); };
 // Explicaciones breves al tocar cada dato
 const AYUDA = {
+  sim: ["Simulación", "Compras y ventas ficticias con 3.000 € para comprobar si las señales de Sequoia funcionan.",
+    ["Cada 20 minutos, con la bolsa abierta, Sequoia mira el IBEX 35, el S&P 500 y el Nasdaq 100 (nunca materias primas) y decide como lo haría a muy corto plazo.",
+     "Compra cuando el precio está claramente por debajo de su valor: al menos un 8% bajo el valor fundamental y un 3% bajo el de corto plazo, y con un objetivo combinado (40% fundamental, 40% corto plazo, 20% el resto de escenarios y analistas) que deje recorrido suficiente. No espera a la zona de oportunidad completa.",
+     "Además exige que el día acompañe: que no caiga más de un 3,5%, que esté rebotando en la última media hora, RSI entre 25 y 62, MACD sin deterioro y que los analistas también vean subida. Descarta valoraciones de fiabilidad baja.",
+     "Como mucho 3 posiciones a la vez, repartiendo la caja, y acciones enteras. Vende al llegar al objetivo (entre el 2% y el 5% según lo que se mueve el valor; más en EE. UU. para cubrir el cambio de divisa), con un stop de pérdidas (1,5–4%), al alcanzar su valor de corto plazo o, como mucho, a las 3 sesiones.",
+     "Costes incluidos: 0,2% de impuesto sobre transacciones financieras al comprar acciones españolas y el cambio euro/dólar de tu banco en cada conversión. El IRPF se estima al 19% de la ganancia neta: las pérdidas compensan las ganancias."]],
   ref: ["Valor de referencia", "El precio que el escenario elegido considera justo.",
     ["Es la línea blanca discontinua del gráfico y el centro de la franja naranja. Cambia según el escenario: en Fundamental es lo que vale el negocio; en Técnico, el nivel al que suele volver la cotización; en Largo, Medio y Corto plazo, una mezcla de los dos; y en Analistas, su precio objetivo medio.",
      "Compararlo con el precio te dice si la acción cotiza cara (por encima) o barata (por debajo). El % de la ficha es justo esa diferencia."]],

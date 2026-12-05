@@ -1085,7 +1085,8 @@ const cambio = (v, de, a) => { if (de === a || v == null) return v; const fx = S
 function calcPos(c) {
   const e = emp(c.t); if (!e) return null;
   const mon = c.mon || "EUR"; // moneda en la que se pagó la compra (los bancos españoles dan el precio medio en euros)
-  const p = precio(e) == null ? c.precioCompra : cambio(precio(e), e.cur, mon);
+  // ajuste opcional al banco: cuadra su valoración (su cambio €/$ y su precio) con la de la app
+  const p = (precio(e) == null ? c.precioCompra : cambio(precio(e), e.cur, mon)) * (c.ajuste > 0 ? c.ajuste : 1);
   const ref = fechaP(e) ? Date.parse(fechaP(e)) : Date.now();
   const anios = Math.max(0, (ref - Date.parse(c.fecha)) / (365.25 * 864e5));
   const valor = c.acciones * p, coste = c.acciones * c.precioCompra + (c.comCompra || 0);
@@ -1160,7 +1161,8 @@ function renderCartera() {
         </div>
         ${gauge(r.e, r.p)}
         <div class="pos-grid">
-          <div><div class="l">Valor actual</div><div class="v num money">${money(r.valor, r.mon, 2)}</div></div>
+          <div><div class="l">Precio actual de la acción</div><div class="v num">${money(r.p, r.mon)}</div></div>
+          <div><div class="l">Valor actual${c.ajuste > 0 ? " · ajustado a tu banco" : ""}</div><div class="v num money">${money(r.valor, r.mon, 2)}</div></div>
           <div><div class="l">Neto si vendes</div><div class="v num money ${r.neto >= 0 ? "pos" : "neg"}">${(r.neto >= 0 ? "+" : "") + money(r.neto, r.mon, 0)} · ${pct(r.pctN, 1)}</div></div>
           <div><div class="l">Custodia</div><div class="v num money">${money(r.custodia, r.mon, 2)}</div></div>
           <div><div class="l">Equilibrio</div><div class="v num money">${money(r.equilibrio, r.mon)}</div></div>
@@ -1207,6 +1209,7 @@ function formulario(c) {
       <label>Custodia (% anual)<input name="custPct" type="number" step="any" min="0" inputmode="decimal" value="${c.custPct}" placeholder="0"></label>
       <label>Comisión de venta prevista<input name="comVenta" type="number" step="any" min="0" inputmode="decimal" value="${c.comVenta}" placeholder="0"></label>
       <label>Dividendos cobrados<input name="divs" type="number" step="any" min="0" inputmode="decimal" value="${c.divs}" placeholder="0"></label>
+      <label class="full">Valor actual que te muestra tu banco (opcional)<input name="banco" type="number" step="any" min="0" inputmode="decimal" placeholder="${c.ajuste > 0 ? "Ajustado · escribe otro valor para recalcular" : "Ej.: 5184, para que coincida con tu banco"}"></label>
       ${AVISOS_ON ? `<label class="full chk"><input type="checkbox" name="avisar" ${c.avisar ? "checked" : ""}>🔔 Avisarme si entra en zona de compra o de venta</label>` : `<input type="hidden" name="avisar" value="${c.avisar ? "1" : ""}">`}
       <p class="note full" style="margin:0">Precio, comisiones, custodia y dividendos en la moneda en la que pagaste. Si compraste un valor de EE. UU. en euros, el resultado incluye el efecto del cambio euro/dólar. Con IVA si tu banco lo cobra. Si compraste en varias veces, apunta cada compra por separado.</p>
       <button class="btn gold full" style="grid-column:1/-1;padding:15px" type="submit">Guardar</button>
@@ -1220,6 +1223,11 @@ function formulario(c) {
     const row = { id: c.id || ("c" + Date.now()), t: f.get("t"), mon: f.get("mon") === "USD" ? "USD" : "EUR", acciones: n("acciones"), precioCompra: n("precioCompra"), fecha: f.get("fecha"),
       comCompra: n("comCompra"), custEur: n("custEur"), custPct: n("custPct"), comVenta: n("comVenta"), divs: n("divs"), avisar: !!f.get("avisar") };
     if (!(row.acciones > 0 && row.precioCompra > 0 && /^\d{4}-\d\d-\d\d$/.test(row.fecha))) { toast("Revisa acciones, precio y fecha"); return; }
+    // ajuste al banco: factor entre su valoración y la de la app con los datos de hoy
+    row.ajuste = c.ajuste || 0;
+    const vb = n("banco"), eb = emp(row.t);
+    if (vb > 0 && eb && precio(eb) != null) { const pa = cambio(precio(eb), eb.cur, row.mon); if (pa > 0) row.ajuste = vb / (row.acciones * pa); }
+    if (row.ajuste && (row.ajuste < 0.8 || row.ajuste > 1.25)) { toast("Ese valor no cuadra con la cotización: revisa acciones y moneda"); row.ajuste = 0; return; }
     S.cart = c.id ? S.cart.map((x) => (x.id === c.id ? row : x)) : [...S.cart, row];
     guardar(); cerrarSheet(); render(); toast("Guardado");
   };

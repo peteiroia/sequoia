@@ -1,4 +1,4 @@
-// Sequoia · las 10 noticias de mercados más relevantes (titulares RSS; la app enlaza a la web del medio)
+// Sequoia · las 10 noticias (solo medios en español) de mercados más relevantes (titulares RSS; la app enlaza a la web del medio)
 // Relevancia = temas que mueven los mercados + empresas seguidas + cuántos medios cuentan lo mismo + lo reciente que es.
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -11,8 +11,7 @@ const FEEDS = [
   ["elEconomista", "https://www.eleconomista.es/rss/rss-mercados.php"],
   ["Europa Press", "https://www.europapress.es/rss/rss.aspx?ch=00194"],
   ["El País Economía", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/economia/portada"],
-  ["Yahoo Finance", "https://finance.yahoo.com/news/rssindex"],
-  ["CNBC", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"],
+  ["Google Noticias", "https://news.google.com/rss/search?q=bolsa%20OR%20mercados%20OR%20Wall%20Street%20OR%20IBEX%20when:1d&hl=es&gl=ES&ceid=ES:es"],
 ];
 // temas que mueven los mercados (peso)
 const TEMAS = [
@@ -40,7 +39,9 @@ for (const [f, u] of FEEDS) {
       const t = limpia(g("title"));
       const url = limpia(g("link")) || (it.match(/<link[^>]*href="([^"]+)"/) || [])[1] || limpia(g("guid"));
       const d = Date.parse(limpia(g("pubDate")) || limpia(g("dc:date")) || limpia(g("updated")) || limpia(g("published")));
-      if (t && url && /^https?:/.test(url) && t.length > 20) todas.push({ t, url, f, d: isFinite(d) ? d : null });
+      let tt = t, ff = f; const src = limpia(g("source"));
+      if (src && tt.endsWith(" - " + src)) { tt = tt.slice(0, -(src.length + 3)); ff = src; }
+      if (tt && url && /^https?:/.test(url) && tt.length > 20) todas.push({ t: tt, url, f: ff, d: isFinite(d) ? d : null });
     }
   } catch (err) { fallos.push(`${f}: ${err.message}`); }
 }

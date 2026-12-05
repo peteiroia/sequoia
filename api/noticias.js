@@ -24,10 +24,11 @@ module.exports = async (req, res) => {
   const q = String(req.query.q || "").slice(0, 80).trim(), t = String(req.query.t || "").slice(0, 12), mk = String(req.query.mk || "");
   if (!q) return res.status(400).json({ error: "Falta la empresa" });
   try {
-    // en español primero; si hay pocas, también en inglés (útil para EE. UU.)
-    const extra = mk === "MP" ? " precio" : mk === "US" && t ? ` ${t} acciones` : " bolsa";
+        const extra = mk === "MP" ? " precio" : mk === "US" && t ? ` ${t} acciones` : " bolsa";
+    // solo noticias en español (edición española de Google Noticias); si hay pocas, se amplía el plazo
     let items = await buscar(`"${q}"${extra} when:14d`, "es", "ES");
-    if (items.length < 3) items = items.concat(await buscar(`"${q}"${mk === "MP" ? " price" : " stock"} when:14d`, "en-US", "US").catch(() => []));
+    if (items.length < 3) items = items.concat(await buscar(`"${q}" when:30d`, "es", "ES").catch(() => []));
+    if (items.length < 3) items = items.concat(await buscar(`${q}${mk === "MP" ? "" : " acciones"}`, "es", "ES").catch(() => []));
     const vistos = new Set(), top = [];
     for (const n of items) { const k = n.t.toLowerCase().slice(0, 50); if (vistos.has(k)) continue; vistos.add(k); top.push(n); if (top.length === 3) break; }
     res.setHeader("Cache-Control", "s-maxage=1800, stale-while-revalidate=3600");

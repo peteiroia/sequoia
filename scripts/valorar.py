@@ -247,8 +247,9 @@ for e in out:
     a = AN.get(e["t"])
     if e["mk"] == "MP" or not a or not a.get("n") or a["n"] < 5: continue
     k = 1
-    if a.get("hi") and e["fv"] > a["hi"] * 1.1:
-        k = a["hi"] * 1.1 / e["fv"]; e["base"] += f". Limitado al objetivo más alto de {a['n']} analistas (+10%)"
+    techo = min(a["hi"] * 1.1, a["m"] * 1.6) if a.get("hi") and a.get("m") else None
+    if techo and e["fv"] > techo:
+        k = techo / e["fv"]; e["base"] += f". Limitado por el consenso de {a['n']} analistas (como mucho su objetivo más alto +10% o su media +60%)"
     elif a.get("lo") and e["fv"] < a["lo"] * 0.5:
         k = a["lo"] * 0.5 / e["fv"]; e["base"] += f". Elevado a la mitad del objetivo más bajo de {a['n']} analistas: el beneficio actual no refleja el crecimiento que descuenta el mercado"
     if k != 1:

@@ -51,7 +51,8 @@ const SEC = { // roe, g, r, gt, m
   health: [0.18, 0.06, 0.085, 0.03, 0.25], fin: [0.25, 0.08, 0.09, 0.03, 0.25], materials: [0.15, 0.04, 0.09, 0.025, 0.30],
   reit: [null, 0.04, 0.08, 0.025, 0.25],
   hardware: [0.20, 0.05, 0.10, 0.025, 0.35],
-  auto: [0.15, 0.03, 0.10, 0.02, 0.35], // fabricantes y proveedores de automóvil: muy cíclicos y con márgenes bajos
+  auto: [0.15, 0.03, 0.10, 0.02, 0.35],
+  pagos: [0.25, 0.06, 0.09, 0.03, 0.30], // fabricantes y proveedores de automóvil: muy cíclicos y con márgenes bajos
   ciclico: [0.20, 0.04, 0.095, 0.025, 0.30], // vivienda, hoteles, casinos, cruceros // fabricantes de equipos y ensambladores: márgenes bajos y muy cíclicos
 };
 const SECN = { "Information Technology": "Tecnología", "Communication Services": "Comunicación", "Consumer Discretionary": "Consumo cíclico",
@@ -63,6 +64,7 @@ function grupo(gs, gi) {
   if (gs === "Consumer Discretionary") return /Automo|Auto Parts|Tires/.test(gi) ? "auto" : /Homebuild|Hotels|Casinos|Cruise|Leisure|Restaurants/.test(gi) && !/Restaurants/.test(gi) ? "ciclico" : "retail";
   if (gs === "Consumer Staples") return "staples";
   if (gs === "Energy") return "energy";
+  if (gs === "Financials" && /Transaction & Payment/.test(gi)) return "pagos"; // procesadores de pagos: empresas tecnológicas, no prestamistas
   if (gs === "Financials") return /Banks/.test(gi) ? "bank" : /Investment Banking/.test(gi) ? "invbank" : "fin";
   if (gs === "Health Care") return /Pharma|Biotech/.test(gi) ? "pharma" : /Equipment|Supplies|Life Sciences/.test(gi) ? "medtech" : "health";
   if (gs === "Industrials") return /Aerospace/.test(gi) ? "defense" : "industrial";
@@ -274,12 +276,13 @@ try {
       }
       // contraste con los analistas: el valor no puede superar en más de un 10% su precio objetivo más alto
       const an0 = analistas[x.t];
-      if (fv && an0 && an0.hi > 0 && an0.n >= 5 && fv > an0.hi * 1.1) {
-        const k0 = (an0.hi * 1.1) / fv; fv *= k0; pes *= k0; opt *= k0; conf = "baja";
-        base += `. Limitado al objetivo más alto de ${an0.n} analistas (+10%)`;
+      const techo = an0 && an0.hi > 0 ? Math.min(an0.hi * 1.1, an0.m > 0 ? an0.m * 1.6 : Infinity) : Infinity;
+      if (fv && an0 && an0.n >= 1 && fv > techo) {
+        const k0 = techo / fv; fv *= k0; pes *= k0; opt *= k0; conf = "baja";
+        base += `. Limitado por el consenso de ${an0.n} analistas (como mucho su objetivo más alto +10% o su media +60%)`;
       }
       // y por abajo: si el modelo da menos de la mitad del objetivo más bajo de los analistas, el beneficio actual no recoge su crecimiento
-      if (fv && an0 && an0.lo > 0 && an0.n >= 5 && fv < an0.lo * 0.5) {
+      if (fv && an0 && an0.lo > 0 && an0.n >= 3 && fv < an0.lo * 0.5) {
         const k0 = (an0.lo * 0.5) / fv; fv *= k0; pes *= k0; opt *= k0; conf = "baja";
         base += `. Elevado a la mitad del objetivo más bajo de ${an0.n} analistas: su beneficio actual no refleja su crecimiento`;
       }

@@ -156,20 +156,25 @@ try {
   const anotarDiv = (t, sym, q) => {
     const sd = q.summaryDetail || {}, ce = q.calendarEvents || {}, h = DIVH[sym] || [];
     const fx = (v) => (v && v.raw ? new Date(v.raw * 1000).toISOString().slice(0, 10) : null);
-    const rate = sd.dividendRate?.raw ?? sd.trailingAnnualDividendRate?.raw ?? null;
-    const yld = sd.dividendYield?.raw ?? sd.trailingAnnualDividendYield?.raw ?? null;
+    // dividendo anual = lo pagado en los últimos 12 meses (más fiable que el dato de Yahoo para las españolas)
+    const pag12 = h.filter(([d]) => d > sumaDias(hoy, -365)), suma12 = pag12.reduce((a, x) => a + x[1], 0);
+    const rate = suma12 > 0 ? suma12 : sd.dividendRate?.raw ?? sd.trailingAnnualDividendRate?.raw ?? null;
+    const yld = null; // se calcula en la app con el precio del momento
     if (!(rate > 0) && !h.length) return;
     const ult12 = h.filter(([d]) => d >= sumaDias(hoy, -370));
     const frec = ult12.length >= 11 ? 12 : ult12.length >= 3 ? 4 : ult12.length === 2 ? 2 : ult12.length === 1 ? 1 : null;
     const ultimo = h.length ? h[h.length - 1] : null;
-    let ex = fx(ce.exDividendDate) || fx(sd.exDividendDate), pago = fx(ce.dividendDate), estimada = false;
+    let ex = fx(ce.exDividendDate) || fx(sd.exDividendDate), pago = fx(ce.dividendDate), estimada = false, pagoDe = null;
+    // pago pendiente de un dividendo cuya fecha ex ya pasó
+    if (pago && pago >= hoy && ultimo && ultimo[0] < hoy && (!ex || ex <= hoy)) pagoDe = ultimo[0];
     if (ultimo && (!ex || ex < ultimo[0])) ex = ultimo[0];
     if (ex && ex < hoy && frec) { // la última ya pasó: la siguiente se estima según su frecuencia
       let d = ex; const paso = Math.round(365 / frec); while (d < hoy) d = sumaDias(d, paso); ex = d; estimada = true;
       if (pago && pago < hoy) pago = null;
+      if (pago && !pagoDe) pago = null; // el pago anunciado no es el de la fecha estimada
     }
     if (ex && ex < hoy) ex = null;
-    dividendos[t] = { rate: rate ? r3(rate) : null, y: yld ? Math.round(yld * 10000) / 100 : null, ex, pago, estimada, frec,
+    dividendos[t] = { rate: rate ? r3(rate) : null, y: yld ? Math.round(yld * 10000) / 100 : null, ex, pago, pagoDe, estimada, frec,
       ultimo: ultimo ? { f: ultimo[0], i: ultimo[1] } : null, prox: ultimo ? ultimo[1] : rate && frec ? r3(rate / frec) : null, hist: h.slice(-12) };
   };
   const anotarAnalistas = (t, fd) => {

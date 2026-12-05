@@ -886,7 +886,7 @@ function divFichaHTML(e) {
     </div>
     <div class="div-fechas">
       <div><span>Fecha ex-dividendo</span><b>${fDia(d.ex)}</b><small>${n == null ? "sin anunciar" : (n === 0 ? "hoy" : "en " + n + " días") + (d.estimada ? " · estimada" : "")}</small></div>
-      <div><span>Fecha de pago</span><b>${fDia(d.pago)}</b><small>${d.pago ? "anunciada" : "sin anunciar"}</small></div>
+      <div><span>${d.pagoDe ? "Próximo pago" : "Fecha de pago"}</span><b>${fDia(d.pago)}</b><small>${d.pagoDe ? "del dividendo con ex-div. " + fDia(d.pagoDe) : d.pago ? "anunciada" : "sin anunciar"}</small></div>
     </div>
     ${mias > 0 && d.prox ? `<div class="rv-hero up"><span>Con tus ${nf(mias, mias % 1 ? 2 : 0)} acciones cobrarías (bruto)</span><b class="num money">${money(mias * d.prox, e.cur, 2)}</b></div>` : ""}
     ${d.hist && d.hist.length ? `<p class="note" style="margin:10px 0 0">Últimos pagos: ${d.hist.slice(-4).reverse().map(([f, i]) => fDia(f) + " " + money(i, e.cur)).join(" · ")}</p>` : ""}

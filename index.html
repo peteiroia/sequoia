@@ -205,6 +205,10 @@ button{cursor:pointer}
 .rv-hero{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:10px 14px;border-radius:14px;background:var(--card2)}
 .rv-hero span{font-size:13px;color:var(--mut);font-weight:600}.rv-hero b{font-size:20px;font-weight:800}
 .rv-hero.up b{color:var(--buy)}.rv-hero.dn b{color:var(--sell)}
+.div-fechas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.div-fechas div{background:var(--card2);border-radius:14px;padding:10px 12px}
+.div-fechas span{display:block;font-size:11.5px;color:var(--mut)}.div-fechas b{display:block;font-size:17px;margin-top:2px}.div-fechas small{font-size:11px;color:var(--mut)}
+.dv-row .nm small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
 .star.on{color:var(--gold);text-shadow:0 0 12px rgba(227,191,99,.6)}
 .tab-logo{width:22px;height:22px;border-radius:6px;display:block}
 .tabbar button:not(.on) .tab-logo{opacity:.7;filter:saturate(.7)}
@@ -353,6 +357,7 @@ button{cursor:pointer}
   <button data-mkm="mp"><i class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19h7.6l-1.6-4.6H5.1z"/><path d="M12.9 19h7.6l-1.6-4.6h-4.4z"/><path d="M8.2 13h7.6l-1.6-4.6H9.8z"/></svg></i>Materias primas</button>
   <button data-mkm="NDX"><i class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.8"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/></svg></i>Nasdaq 100</button>
   <button data-mkm="SP"><i class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 19.5h17"/><path d="M4.5 15.5 9 11l3.2 3 6.8-7.5"/><path d="M15.2 6.5h3.8v3.8"/></svg></i>S&amp;P 500</button>
+  <button data-mkm="div"><i class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5 1 0 2-.1 2.8-.4"/><circle cx="17" cy="16" r="4"/><path d="M17 14.2v3.6M15.6 15.2c.3-.6.9-.9 1.5-.9.8 0 1.4.4 1.4 1 0 1.2-2.9.7-2.9 2 0 .6.6 1 1.5 1 .6 0 1.2-.3 1.5-.8"/></svg></i>Dividendos</button>
 </div>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer">
@@ -382,7 +387,7 @@ const ESC = [
 ];
 const MKT = { es: "ES", us: "US", mp: "MP" }, TABMK = { ES: "es", US: "us", MP: "mp" };
 const NOMMK = { es: "IBEX 35", us: "EE. UU.", mp: "Materias primas" };
-const ICO = {"mercados": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 19.5h16\"/><path d=\"M6.5 16V11\"/><path d=\"M10.5 16V7\"/><path d=\"M14.5 16v-6\"/><path d=\"M18.5 16V5\"/></svg>", "es": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 9 12 4.5 20.5 9\"/><path d=\"M4.5 9h15\"/><path d=\"M6.5 9v8M10 9v8M14 9v8M17.5 9v8\"/><path d=\"M3.5 19.5h17\"/><path d=\"M5 17h14\"/></svg>", "mp": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 19h7.6l-1.6-4.6H5.1z\"/><path d=\"M12.9 19h7.6l-1.6-4.6h-4.4z\"/><path d=\"M8.2 13h7.6l-1.6-4.6H9.8z\"/></svg>", "NDX": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6.5\" y=\"6.5\" width=\"11\" height=\"11\" rx=\"1.8\"/><rect x=\"9.5\" y=\"9.5\" width=\"5\" height=\"5\" rx=\".8\"/><path d=\"M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3\"/></svg>", "SP": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 19.5h17\"/><path d=\"M4.5 15.5 9 11l3.2 3 6.8-7.5\"/><path d=\"M15.2 6.5h3.8v3.8\"/></svg>"};
+const ICO = {"div": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><ellipse cx=\"9\" cy=\"7\" rx=\"5.5\" ry=\"2.5\"/><path d=\"M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7\"/><path d=\"M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5 1 0 2-.1 2.8-.4\"/><circle cx=\"17\" cy=\"16\" r=\"4\"/><path d=\"M17 14.2v3.6M15.6 15.2c.3-.6.9-.9 1.5-.9.8 0 1.4.4 1.4 1 0 1.2-2.9.7-2.9 2 0 .6.6 1 1.5 1 .6 0 1.2-.3 1.5-.8\"/></svg>", "mercados": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 19.5h16\"/><path d=\"M6.5 16V11\"/><path d=\"M10.5 16V7\"/><path d=\"M14.5 16v-6\"/><path d=\"M18.5 16V5\"/></svg>", "es": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 9 12 4.5 20.5 9\"/><path d=\"M4.5 9h15\"/><path d=\"M6.5 9v8M10 9v8M14 9v8M17.5 9v8\"/><path d=\"M3.5 19.5h17\"/><path d=\"M5 17h14\"/></svg>", "mp": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 19h7.6l-1.6-4.6H5.1z\"/><path d=\"M12.9 19h7.6l-1.6-4.6h-4.4z\"/><path d=\"M8.2 13h7.6l-1.6-4.6H9.8z\"/></svg>", "NDX": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6.5\" y=\"6.5\" width=\"11\" height=\"11\" rx=\"1.8\"/><rect x=\"9.5\" y=\"9.5\" width=\"5\" height=\"5\" rx=\".8\"/><path d=\"M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3\"/></svg>", "SP": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 19.5h17\"/><path d=\"M4.5 15.5 9 11l3.2 3 6.8-7.5\"/><path d=\"M15.2 6.5h3.8v3.8\"/></svg>"};
 const enMercado = () => S.tab in MKT;
 const MON = { EUR: { s: "€", n: "Euro" }, USD: { s: "$", n: "Dólar" } };
 const AVISOS_ON = false; // avisos desactivados por ahora
@@ -527,6 +532,7 @@ async function cargar() {
   else { const p = await j("data/precios.json"); S.pre = p; if (p) for (const [t, s] of Object.entries(p.series || {})) S.ser[t] = s; } // formato antiguo
   S.aviso = await j("data/aviso.json");
   S.news = await j("data/noticias.json");
+  S.dv = ((await j("data/dividendos.json")) || {}).datos || {};
   const ya = new Set(v.empresas.map((e) => e.t));
   v.empresas = v.empresas.concat(((au && au.empresas) || []).filter((e) => !ya.has(e.t)));
   S.val = v; S.idx = Object.fromEntries(v.empresas.map((e) => [e.t, e]));
@@ -535,18 +541,18 @@ async function cargar() {
   setWs(store.get("sq-ws", [S.w]), true);
   S.fav = store.get("sq-fav", []);
   S.favD = store.get("sq-favD", {}); S.segR = store.get("sq-segR", "fav");
-  S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", fav: "EUR", inicio: "EUR", cartera: "EUR" }, store.get("sq-monT", {}));
+  S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", fav: "EUR", inicio: "EUR", div: "EUR", cartera: "EUR" }, store.get("sq-monT", {}));
   try { const a = await fetch("data/analistas.json", { cache: "no-cache" }); if (a.ok) { const aj = await a.json(); S.an = aj.datos || {}; S.anH = aj.hist || {}; } } catch {}
   try { const h = await fetch("data/historial.json", { cache: "no-cache" }); if (h.ok) S.hist = (await h.json()).datos || {}; } catch {}
   const h = location.hash.slice(1).split("/");
-  if (["inicio", "es", "us", "mp", "cartera", "reco", "fav"].includes(h[0])) S.tab = h[0];
+  if (["inicio", "es", "us", "mp", "cartera", "reco", "fav", "div"].includes(h[0])) S.tab = h[0];
   if (h[1] && emp(h[1])) S.sel[TABMK[emp(h[1]).mk]] = h[1];
   render();
 }
 
 // ---------- vistas ----------
 function render() {
-  document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === (enMercado() ? "mercados" : S.tab)));
+  document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === (enMercado() || S.tab === "div" ? "mercados" : S.tab)));
   $("#fab").hidden = S.tab !== "cartera";
   $("#b-menu").style.visibility = "visible";
   S.mon = MON[S.monT[S.tab]] ? S.monT[S.tab] : "EUR";
@@ -558,6 +564,7 @@ function render() {
   if (S.tab === "reco") return renderReco();
   if (S.tab === "fav") return renderFav();
   if (S.tab === "inicio") return renderInicio();
+  if (S.tab === "div") return renderDiv();
   renderMercado();
 }
 
@@ -593,6 +600,7 @@ function renderMercado() {
       ${gauge(e, p)}
     </div>
     ${previsionHTML(e)}
+    ${divFichaHTML(e)}
     ${escenariosHTML(e)}
     <div class="card">
       <div class="ranges">${Object.keys(RANGES).map((k) => `<button data-r="${k}" class="${k === S.range ? "on" : ""}">${k}</button>`).join("")}</div>
@@ -860,6 +868,53 @@ function renderFav() {
   document.querySelectorAll("[data-segr]").forEach((b) => b.onclick = () => { S.segR = b.dataset.segr; store.set("sq-segR", S.segR); renderFav(); });
   document.querySelectorAll("[data-seg]").forEach((cv) => { const e = emp(cv.dataset.seg); dibujarSeg(cv, e);
     if (!S.ser[e.t]) cargarSerie(e.t).then(() => { if (S.tab === "fav") dibujarSeg(cv, e); }); });
+}
+
+// ---------- dividendos ----------
+const fDia = (d) => (d ? d.split("-").reverse().join("/") : "—");
+const diasHasta = (d) => (d ? Math.round((Date.parse(d) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5) : null);
+const FREC = { 12: "mensual", 4: "trimestral", 2: "semestral", 1: "anual" };
+function divFichaHTML(e) {
+  const d = S.dv?.[e.t]; if (!d || e.mk === "MP") return "";
+  const p = precio(e), y = d.rate && p ? (d.rate / p) * 100 : d.y, n = diasHasta(d.ex);
+  const mias = S.cart.filter((c) => c.t === e.t).reduce((a, c) => a + c.acciones, 0);
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Dividendos</b><span class="hero-sec">${d.frec ? "pago " + FREC[d.frec] : ""}</span></div>
+    <div class="pv-grid">
+      <div class="pv"><div class="l" style="color:var(--gold)">Rentabilidad</div><div class="v num">${y ? nf(y, 2) + "%" : "—"}</div><div class="d">anual</div></div>
+      <div class="pv"><div class="l" style="color:var(--gold)">Dividendo</div><div class="v num">${d.rate ? money(d.rate, e.cur) : "—"}</div><div class="d">al año</div></div>
+      <div class="pv"><div class="l" style="color:var(--gold)">Próximo</div><div class="v num">${d.prox ? money(d.prox, e.cur) : "—"}</div><div class="d">${d.estimada ? "estimado" : "por acción"}</div></div>
+    </div>
+    <div class="div-fechas">
+      <div><span>Fecha ex-dividendo</span><b>${fDia(d.ex)}</b><small>${n == null ? "sin anunciar" : (n === 0 ? "hoy" : "en " + n + " días") + (d.estimada ? " · estimada" : "")}</small></div>
+      <div><span>Fecha de pago</span><b>${fDia(d.pago)}</b><small>${d.pago ? "anunciada" : "sin anunciar"}</small></div>
+    </div>
+    ${mias > 0 && d.prox ? `<div class="rv-hero up"><span>Con tus ${nf(mias, mias % 1 ? 2 : 0)} acciones cobrarías (bruto)</span><b class="num money">${money(mias * d.prox, e.cur, 2)}</b></div>` : ""}
+    ${d.hist && d.hist.length ? `<p class="note" style="margin:10px 0 0">Últimos pagos: ${d.hist.slice(-4).reverse().map(([f, i]) => fDia(f) + " " + money(i, e.cur)).join(" · ")}</p>` : ""}
+    <p class="note" style="margin:8px 0 0">Para cobrarlo hay que tener la acción <b>antes</b> de la fecha ex-dividendo (comprando como tarde el día hábil anterior). Ese día la cotización suele bajar lo que se paga. Importes brutos, antes de impuestos.</p></div>`;
+}
+function renderDiv() {
+  const fm = store.get("sq-dvm", "todos"), orden = store.get("sq-dvo", "rent");
+  const enMk = (e) => fm === "todos" ? e.mk !== "MP" : fm === "es" ? e.mk === "ES" : fm === "SP" ? S.ind.SP.has(e.t) : S.ind.NDX.has(e.t);
+  let l = S.val.empresas.filter((e) => enMk(e) && S.dv[e.t]).map((e) => { const d = S.dv[e.t], p = precio(e); return { e, d, y: d.rate && p ? (d.rate / p) * 100 : d.y || 0, n: diasHasta(d.ex) }; })
+    .filter((x) => x.y > 0 || x.n != null);
+  l = orden === "rent" ? l.sort((a, b) => b.y - a.y) : l.filter((x) => x.n != null && x.n >= 0).sort((a, b) => a.n - b.n || b.y - a.y);
+  const chip = (k, v, n, cur) => `<button data-${k}="${v}" class="${cur === v ? "on" : ""}" style="font-size:13px">${n}</button>`;
+  $("#view").innerHTML = `
+    <div class="volver"><button data-ir="inicio">‹ Inicio</button><b><i class="gi">${ICO.div}</i>Dividendos</b></div>
+    <div class="card" style="padding:12px 14px">
+      <div class="ranges" style="margin:0 0 8px">${chip("dvm", "todos", "Todos", fm)}${chip("dvm", "es", "IBEX 35", fm)}${chip("dvm", "SP", "S&P 500", fm)}${chip("dvm", "NDX", "Nasdaq", fm)}</div>
+      <div class="ranges" style="margin:0">${chip("dvo", "rent", "Mayor rentabilidad", orden)}${chip("dvo", "ex", "Ex-dividendo más próximo", orden)}</div>
+    </div>
+    <div class="h2">${orden === "rent" ? "De mayor a menor rentabilidad" : "Próximas fechas ex-dividendo"} <span style="color:var(--mut)">· ${l.length}</span></div>
+    ${l.slice(0, 150).map(({ e, d, y, n }) => `<button class="ditem dv-row" data-t="${e.t}">
+      <span class="nm"><b>${esc(e.n)}</b><small>${NOMMK[TABMK[e.mk]]} · ${d.rate ? money(d.rate, e.cur) + " al año" : ""}${d.prox ? " · próximo " + money(d.prox, e.cur) : ""}</small>
+        <small>Ex-div. <b>${fDia(d.ex)}</b>${n != null ? ` (${n === 0 ? "hoy" : "en " + n + " d"}${d.estimada ? ", estimada" : ""})` : ""}${d.pago ? " · pago " + fDia(d.pago) : ""}</small></span>
+      <span class="pc" style="color:var(--gold);font-size:18px">${y ? nf(y, 2) + "%" : "—"}<small style="display:block;font-size:10px;color:var(--mut);text-align:right">rentab.</small></span></button>`).join("")
+      || `<div class="card empty">Los datos de dividendos llegan con la próxima actualización diaria.</div>`}
+    <div class="aviso-legal">Rentabilidad = dividendo anual ÷ precio actual. Las fechas «estimadas» se calculan con la frecuencia de pagos de la empresa hasta que la anuncie. Importes brutos. Fuente: Yahoo Finance. No es una recomendación de compra o inversión.</div>`;
+  document.querySelectorAll(".dv-row").forEach((b) => b.onclick = () => elegir(b.dataset.t, true));
+  document.querySelectorAll("[data-dvm]").forEach((b) => b.onclick = () => { store.set("sq-dvm", b.dataset.dvm); renderDiv(); });
+  document.querySelectorAll("[data-dvo]").forEach((b) => b.onclick = () => { store.set("sq-dvo", b.dataset.dvo); renderDiv(); });
 }
 
 // ---------- inicio: noticias, buscador y mercados ----------
@@ -1376,7 +1431,7 @@ document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.
   const f = ev.target.closest && ev.target.closest("[data-fav]"); if (f) { ev.stopPropagation(); cambiarFav(f.dataset.fav); } });
 $("#b-mon").onclick = () => {
   const u = (k) => { const e = S.val.empresas.find((x) => x.t === "SAN") || S.val.empresas[0]; return k; };
-  $("#sheet-body").innerHTML = `<h3>Ver precios en</h3><p class="hero-sec" style="margin:-10px 0 8px">Solo para ${{ es: "IBEX 35", us: "EE. UU.", mp: "Materias primas", reco: "Oportunidades", fav: "Favoritos", inicio: "Inicio", cartera: "Mi cartera" }[S.tab]}: cada pestaña recuerda la suya.</p>
+  $("#sheet-body").innerHTML = `<h3>Ver precios en</h3><p class="hero-sec" style="margin:-10px 0 8px">Solo para ${{ es: "IBEX 35", us: "EE. UU.", mp: "Materias primas", reco: "Oportunidades", fav: "Favoritos", inicio: "Inicio", div: "Dividendos", cartera: "Mi cartera" }[S.tab]}: cada pestaña recuerda la suya.</p>
     <p class="hero-sec" style="margin:-6px 0 14px">Todas las cotizaciones, valores y gráficos se pasan a la moneda elegida, cada día a su cambio.</p>
     <div class="mon-opts">${Object.entries(MON).map(([k, m]) => `<button data-mon="${k}" class="${k === S.mon ? "on" : ""}"><b>${m.s} ${m.n}</b><small>${{ EUR: "Euro", USD: "Dólar estadounidense" }[k]}</small></button>`).join("")}</div>
 `;

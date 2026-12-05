@@ -26,13 +26,18 @@ async function getJSON(u, h = {}) {
   }
   throw new Error("sin respuesta");
 }
+const DIVH = {}; // historia de dividendos por símbolo
 async function yahoo(sym) {
-  const j = await getJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5y&interval=1d&includePrePost=false`);
+  const j = await getJSON(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5y&interval=1d&includePrePost=false&events=div`);
   const res = j?.chart?.result?.[0];
   const ts = res?.timestamp || [], cl = res?.indicators?.quote?.[0]?.close || [];
   const off = res?.meta?.gmtoffset || 0, out = [];
   ts.forEach((t, i) => { if (cl[i] != null && isFinite(cl[i])) out.push([dia(t, off), r3(cl[i])]); });
   if (out.length < 5) throw new Error(`Yahoo ${sym}: pocos datos`);
+  // dividendos pagados (fecha ex-dividendo e importe por acción)
+  const dv = Object.values(res?.events?.dividends || {}).filter((d) => d && d.amount > 0 && d.date)
+    .map((d) => [dia(d.date, off), r3(d.amount)]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  if (dv.length) DIVH[sym] = dv;
   return out;
 }
 
@@ -102,6 +107,7 @@ for (const [k, sym] of [["vix", "^VIX"], ["sp", "^GSPC"], ["ndx", "^NDX"], ["ibe
 // ---------- 2) Yahoo con sesión (analistas, fundamentales) ----------
 const anPrev = await leer("data/analistas.json", {});
 let analistas = anPrev.datos || {};
+const dividendos = (await leer("data/dividendos.json", {})).datos || {};
 const anHist = anPrev.hist || {}; // historia del precio objetivo medio (un punto cada vez que cambia)
 let historial = (await leer("data/historial.json", {})).datos || {};
 const auto = [];
@@ -146,6 +152,26 @@ try {
     }
     if (pts.length) { historial[t] = pts; hOk++; }
   }
+  // dividendos: importe anual, rentabilidad, próxima fecha ex-dividendo y de pago (si no está anunciada, se estima)
+  const anotarDiv = (t, sym, q) => {
+    const sd = q.summaryDetail || {}, ce = q.calendarEvents || {}, h = DIVH[sym] || [];
+    const fx = (v) => (v && v.raw ? new Date(v.raw * 1000).toISOString().slice(0, 10) : null);
+    const rate = sd.dividendRate?.raw ?? sd.trailingAnnualDividendRate?.raw ?? null;
+    const yld = sd.dividendYield?.raw ?? sd.trailingAnnualDividendYield?.raw ?? null;
+    if (!(rate > 0) && !h.length) return;
+    const ult12 = h.filter(([d]) => d >= sumaDias(hoy, -370));
+    const frec = ult12.length >= 11 ? 12 : ult12.length >= 3 ? 4 : ult12.length === 2 ? 2 : ult12.length === 1 ? 1 : null;
+    const ultimo = h.length ? h[h.length - 1] : null;
+    let ex = fx(ce.exDividendDate) || fx(sd.exDividendDate), pago = fx(ce.dividendDate), estimada = false;
+    if (ultimo && (!ex || ex < ultimo[0])) ex = ultimo[0];
+    if (ex && ex < hoy && frec) { // la última ya pasó: la siguiente se estima según su frecuencia
+      let d = ex; const paso = Math.round(365 / frec); while (d < hoy) d = sumaDias(d, paso); ex = d; estimada = true;
+      if (pago && pago < hoy) pago = null;
+    }
+    if (ex && ex < hoy) ex = null;
+    dividendos[t] = { rate: rate ? r3(rate) : null, y: yld ? Math.round(yld * 10000) / 100 : null, ex, pago, estimada, frec,
+      ultimo: ultimo ? { f: ultimo[0], i: ultimo[1] } : null, prox: ultimo ? ultimo[1] : rate && frec ? r3(rate / frec) : null, hist: h.slice(-12) };
+  };
   const anotarAnalistas = (t, fd) => {
     const m = fd?.targetMeanPrice?.raw;
     if (m > 0) { analistas[t] = { m: r3(m), n: fd?.numberOfAnalystOpinions?.raw || null, hi: fd?.targetHighPrice?.raw ?? null, lo: fd?.targetLowPrice?.raw ?? null }; anOk++; }
@@ -154,8 +180,8 @@ try {
   // 2a) valores con valoración propia (IBEX, S&P 100 y no cotizadas)
   for (const e of val.empresas) {
     if (e.mk === "MP") continue;
-    try { const j = await getJSON(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(e.y)}?modules=financialData&${C}`, H);
-      anotarAnalistas(e.t, j?.quoteSummary?.result?.[0]?.financialData); } catch {}
+    try { const j = await getJSON(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(e.y)}?modules=financialData,summaryDetail,calendarEvents&${C}`, H);
+      const q0 = j?.quoteSummary?.result?.[0] || {}; anotarAnalistas(e.t, q0.financialData); anotarDiv(e.t, e.y, q0); } catch {}
     try { historia(e.t, e.fv, await beneficios(e.y), val.fecha_valoracion); } catch {}
     await espera(120);
   }
@@ -167,10 +193,10 @@ try {
   // 2b) resto del S&P 500: valoración automática con el mismo modelo
   for (const x of sp.empresas) {
     try {
-      const j = await getJSON(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(x.t)}?modules=financialData,defaultKeyStatistics,price&${C}`, H);
+      const j = await getJSON(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(x.t)}?modules=financialData,defaultKeyStatistics,price,summaryDetail,calendarEvents&${C}`, H);
       const q = j?.quoteSummary?.result?.[0] || {};
       const fd = q.financialData || {}, ks = q.defaultKeyStatistics || {}, pr = q.price || {};
-      anotarAnalistas(x.t, fd);
+      anotarAnalistas(x.t, fd); anotarDiv(x.t, x.t, q);
       const s = series[x.t], p = s ? s[s.length - 1][1] : pr.regularMarketPrice?.raw;
       const sh = (pr.marketCap?.raw && p ? pr.marketCap.raw / p : null) || ks.sharesOutstanding?.raw;
       const g0 = grupo(x.gs, x.gi); let [roe, g, r, gt, m] = SEC[g0];
@@ -234,6 +260,7 @@ for (const [t, s] of Object.entries(series)) for (let i = Math.max(1, s.length -
 
 const ahora = new Date().toISOString();
 await writeFile("data/resumen.json", JSON.stringify({ actualizado: ahora, eurusd, fx, mercado, datos: resumen }));
+await writeFile("data/dividendos.json", JSON.stringify({ actualizado: new Date().toISOString(), datos: dividendos }));
 await writeFile("data/auto.json", JSON.stringify({ actualizado: ahora, empresas: auto }));
 for (const [t, a] of Object.entries(analistas)) {
   const h = (anHist[t] = anHist[t] || []), u = h[h.length - 1];

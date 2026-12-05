@@ -1,6 +1,6 @@
 // Sequoia · service worker: app instalable, funciona sin conexión con los últimos datos y recibe avisos
-const CACHE = "sequoia-v44";
-const SHELL = ["./", "index.html", "manifest.json", "icons/c-icon-192.png", "icons/c-icon-512.png", "icons/c-apple-touch-icon.png", "icons/c-logo.png", "data/valoraciones.json"];
+const CACHE = "sequoia-v45";
+const SHELL = ["./", "index.html", "manifest.json", "icons/q-icon-192.png", "icons/q-icon-512.png", "icons/q-apple-touch-icon.png", "icons/q-logo.png", "data/valoraciones.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -23,7 +23,7 @@ self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || "Sequoia", {
-    body: d.body || "", icon: "icons/c-icon-192.png", badge: "icons/badge-96.png",
+    body: d.body || "", icon: "icons/q-icon-192.png", badge: "icons/badge-96.png",
     tag: d.tag || "sequoia", renotify: true, data: { url: d.url || "./" },
   }));
 });

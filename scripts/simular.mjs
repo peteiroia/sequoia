@@ -56,6 +56,7 @@ const hoyMad = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid
 // ---------- datos de la app ----------
 const V = lee("data/valoraciones.json", { empresas: [] }).empresas, A = lee("data/auto.json", { empresas: [] }).empresas;
 const RES = lee("data/resumen.json", { datos: {} }), R = RES.datos, AN = lee("data/analistas.json", { datos: {} }).datos;
+const FU = (() => { const f = lee("data/fundamentales.json", {}); return f.datos || f; })();
 const DV = lee("data/dividendos.json", { datos: {} }).datos;
 const IX = lee("data/indices.json", { SP: [], NDX: [] }), enIx = new Set([...IX.SP, ...IX.NDX]);
 const ya = new Set(V.map((e) => e.t));
@@ -140,7 +141,8 @@ for (const x of [...S.pos]) {
   const antes = IRPF * Math.max(0, realizado); realizado += res; const irpf = IRPF * Math.max(0, realizado) - antes;
   S.caja += entra;
   S.ops.push({ id: nid(), f: new Date().toISOString(), tipo: "venta", t: x.t, n: x.n, mk: x.mk, cur: x.cur, acc: x.acc, p: rd(p, 4), fx: rd(fx, 4),
-    importe: rd(entra), costes: rd(costes), res: rd(res), pct: rd((res / x.coste) * 100), irpf: rd(irpf), ses, motivo, compra: x.id, zonas: x.zonas });
+    importe: rd(entra), costes: rd(costes), res: rd(res), pct: rd((res / x.coste) * 100), irpf: rd(irpf), ses, motivo, compra: x.id, zonas: x.zonas,
+    det: { pe: x.pe, pmax: x.pmax || x.pe, trail: !!x.trail, stopT: stopT && rd(stopT, 4), be: rd(be, 4), tp: x.tp, sl: x.sl, coste: x.coste, fv: e ? rd(e.fv, 4) : null, C: e ? rd(refs(e).C, 4) : null, realizado: rd(realizado) } });
   S.pos = S.pos.filter((y) => y !== x);
   console.log("VENTA", x.t, motivo, rd(res));
 }
@@ -177,7 +179,12 @@ if (huecos > 0) {
     const dv = DV[e.t], exD = dv && !dv.estimada && dv.ex > hoy ? sesiones(hoy, dv.ex) : null;
     const bonoDiv = exD != null && exD >= 1 && exD <= 5 && dv.prox > 0 ? aEur(dv.prox, e.cur) / aEur(p, e.cur) : 0; // dividendo confirmado en los próximos días: ingreso extra
     const score = bonoDiv + Math.min(up, 0.4) + 0.01 * nOp + (r.rsi < 40 ? 0.01 : 0) - (e.mk === "US" ? 2 * CAMBIO : 0);
-    cand.push({ e, p, up, tp, sl, z, nOp, score, rsi: r.rsi, dia });
+    const fu = FU[e.t] || {};
+    const det = { fv: rd(x.F, 4), C: rd(x.C, 4), obj: rd(o, 4), up: rd(up, 4), base: e.base || "", conf: e.conf, sec: e.sec, risk: e.risk || "",
+      an: an && an.n ? { m: an.m, n: an.n, hi: an.hi, lo: an.lo } : null, rsi: r.rsi, macd: r.macd, msen: r.msen, dia: rd(dia, 4), p30: v.p30, ab: v.ab,
+      fu: { per: fu.per, perF: fu.perF, roe: fu.roe, roic: fu.roic, wacc: fu.wacc, pbv: fu.pbv, deuda: fu.deudaEbitda, peg: fu.peg },
+      div: dv && dv.prox > 0 ? { ex: dv.ex, i: dv.prox, est: !!dv.estimada } : null, bonoDiv: rd(bonoDiv, 4), tp, sl };
+    cand.push({ e, p, up, tp, sl, z, nOp, score, rsi: r.rsi, dia, det });
   }
   cand.sort((a, b) => b.score - a.score);
   let n = 0;
@@ -197,7 +204,7 @@ if (huecos > 0) {
     const id = nid(), zs = Object.entries(c.z).filter(([, s]) => s === "compra").map(([k]) => k);
     const motivo = `${es(c.up * 100)}% por debajo de su objetivo combinado · ${zs.length ? "oportunidad en " + zs.length + " de 6 escenarios" : "bajo su valor teórico, sin llegar a la zona de oportunidad"} · RSI ${Math.round(c.rsi)} · rebotando en el día`;
     S.ops.push({ id, f: new Date().toISOString(), tipo: "compra", t: c.e.t, n: c.e.n, mk: c.e.mk, cur: c.e.cur, acc, p: rd(c.p, 4), fx: rd(fx, 4),
-      importe: rd(coste), costes: rd(costes), motivo, zonas: zs, obj: rd(c.p * (1 + c.tp), 4), stop: rd(c.p * (1 - c.sl), 4) });
+      importe: rd(coste), costes: rd(costes), motivo, zonas: zs, det: { ...c.det, cartera: S.pos.map((y) => y.n + (y.sec ? " (" + y.sec + ")" : "")) }, obj: rd(c.p * (1 + c.tp), 4), stop: rd(c.p * (1 - c.sl), 4) });
     S.pos.push({ id, t: c.e.t, y: c.e.y, n: c.e.n, sec: c.e.sec, mk: c.e.mk, cur: c.e.cur, acc, pe: c.p, fx, coste: rd(coste), dia: hoy, f: new Date().toISOString(),
       tp: rd(c.tp, 4), sl: rd(c.sl, 4), obj: rd(c.p * (1 + c.tp), 4), stop: rd(c.p * (1 - c.sl), 4), zonas: zs, motivo, pu: c.p });
     n++; console.log("COMPRA", c.e.t, acc, c.p, motivo);

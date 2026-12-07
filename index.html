@@ -150,7 +150,8 @@ button{cursor:pointer}
 .tabbar button{flex:1 1 auto}
 .tabbar .in em{font-size:9.5px;letter-spacing:-.01em}
 .simt{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}.simt th{font-weight:600;color:var(--mut);text-align:right;padding:4px 2px}.simt th:first-child,.simt td:first-child{text-align:left}.simt td{padding:6px 2px;border-top:1px solid var(--line);text-align:right}
-.simop{padding:10px 0;border-top:1px solid var(--line);margin-top:8px}.simh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.simop{padding:10px 0;border-top:1px solid var(--line);margin-top:8px}details.simop>summary{list-style:none;cursor:pointer}details.simop>summary::-webkit-details-marker{display:none}.simmas{font-size:12px;color:#c99a3c;font-weight:600;margin-top:4px}details[open] .simmas{display:none}.simex{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--line);font-size:13px;line-height:1.45;text-align:justify}.simex p{margin:0 0 7px}.simex p:last-child{margin:0}
+.simh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .simb{font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px}.simb.compra{color:var(--buy);border:1px solid var(--buy)}.simb.venta{color:var(--sell);border:1px solid var(--sell)}.simb.dividendo{color:#c99a3c;border:1px solid #c99a3c}
 .star{font-size:24px;line-height:1;color:var(--mut);vertical-align:2px;padding:0 4px}
 .seg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
@@ -1460,6 +1461,49 @@ function info() {
   abrirSheet(); $("#b-close").onclick = cerrarSheet;
 }
 
+// Explicación detallada de cada operación de la simulación
+function explicarSim(o, D) {
+  const d = o.det || {}, cur = o.cur === "USD" ? " $" : " €", n2 = (x) => (x == null ? "—" : nf(x, x < 10 ? 3 : 2) + cur);
+  const P = (t, x) => (x ? `<p><b>${t}:</b> ${x}</p>` : "");
+  const ZN = { F: "fundamental", L: "largo plazo", M: "medio plazo", C: "corto plazo", T: "técnico", A: "analistas" };
+  if (o.tipo === "dividendo") return P("Dividendo", `La acción estaba en cartera en su fecha ex-dividendo, así que cobra ${n2(o.p)} por acción × ${o.acc} acciones. Hacienda retiene el 19% (${nf(o.retencion || 0, 2)} €) y el resto (${nf(o.importe, 2)} €) vuelve a la caja para reinvertirse.`);
+  if (o.tipo === "venta") {
+    const c = D.ops.find((x) => x.id === o.compra), g = d.pe ? o.p / d.pe - 1 : null;
+    let por = "";
+    if (/Stop de pérdidas/.test(o.motivo)) por = `El precio cayó hasta su stop de pérdidas (−${nf((d.sl || 0) * 100, 1)}% desde la compra). Se vende para cortar la pérdida pronto y no arriesgar más capital: es la regla que protege la cartera.`;
+    else if (/Recoge beneficios/.test(o.motivo)) por = `Había superado su objetivo, así que en vez de vender se activó un stop dinámico que subía con el precio. Llegó a un máximo de ${n2(d.pmax)} (${pct((d.pmax / d.pe - 1) * 100, 2)}) y, al retroceder hasta ${n2(d.stopT)}, se vende para asegurar la ganancia.`;
+    else if (/zona de venta/.test(o.motivo)) por = `El precio superó su zona de venta por fundamentales (valor fundamental ${n2(d.fv)}): ya no está barata, así que se recoge la ganancia.`;
+    else if (/Sin avanzar/.test(o.motivo)) por = `En ${D.reglas.maxses} sesiones no había ganado lo suficiente para cubrir costes. Se libera el dinero para una oportunidad mejor.`;
+    else if (/Plazo máximo/.test(o.motivo)) por = `Llegó al plazo máximo de ${D.reglas.maxhold} sesiones. Es una estrategia de muy corto plazo: se cierra y el dinero se reinvierte.`;
+    else por = esc(o.motivo);
+    return P("Por qué vende", por) +
+      P("Resultado", `Compra a ${n2(d.pe || c?.p)} y venta a ${n2(o.p)}${g != null ? " (" + pct(g * 100, 2) + " en precio)" : ""} tras ${o.ses} ${o.ses === 1 ? "sesión" : "sesiones"}. Costó ${nf(d.coste || c?.importe || 0, 2)} € con costes y se recuperan ${nf(o.importe, 2)} €: ${o.res >= 0 ? "ganancia" : "pérdida"} de ${nf(Math.abs(o.res), 2)} € (${pct(o.pct, 2)}).`) +
+      P("Costes de la venta", `${nf(o.costes, 2)} €: 1 € de comisión${o.cur === "USD" ? " y el cambio de dólares a euros de tu banco" : ""}.`) +
+      P("IRPF", o.irpf > 0 ? `19% de la ganancia: ${nf(o.irpf, 2)} €.` : o.irpf < 0 ? `La pérdida compensa ganancias anteriores: devuelve ${nf(-o.irpf, 2)} € de IRPF estimado.` : "Sin impuesto: no hay ganancia neta acumulada.");
+  }
+  // compra
+  if (!o.det) return P("Motivo", esc(o.motivo));
+  const zs = (o.zonas || []).map((z) => ZN[z] || z), f = d.fu || {}, a = d.an;
+  const fund = [f.per != null && `PER ${nf(f.per, 1)}${f.perF ? " (" + nf(f.perF, 1) + " con el beneficio previsto)" : ""}`,
+    f.roe != null && `rentabilidad sobre el capital (ROE) del ${nf(f.roe, 1)}%`,
+    f.roic != null && f.wacc != null && `rentabilidad sobre el capital invertido (ROIC) del ${nf(f.roic, 1)}% frente a un coste de financiación (WACC) del ${nf(f.wacc, 1)}%${f.roic > f.wacc + 1 ? ": crea valor" : ""}`,
+    f.pbv != null && `cotiza a ${nf(f.pbv, 2)} veces su valor en libros`,
+    f.deuda != null && `deuda neta de ${nf(f.deuda, 1)} veces el beneficio operativo (EBITDA)${f.deuda > 3 ? " (alta)" : f.deuda < 1 ? " (muy baja)" : ""}`].filter(Boolean);
+  const mom = [`RSI ${Math.round(d.rsi)}${d.rsi < 30 ? " (sobreventa)" : d.rsi < 40 ? " (cerca de sobreventa)" : " (sin sobrecompra)"}`,
+    d.dia != null && `en el día ${pct(d.dia * 100, 2)}`, d.p30 && `rebotando en la última media hora (de ${n2(d.p30)} a ${n2(o.p)})`,
+    d.macd != null && d.msen != null && (d.macd > d.msen ? "MACD por encima de su señal: impulso alcista" : "MACD casi en su señal: la caída pierde fuerza")].filter(Boolean);
+  return P("Descuento", `Su valor fundamental es ${n2(d.fv)} (${pct((d.fv / o.p - 1) * 100, 1)} sobre el precio de compra) y su valor a corto plazo ${n2(d.C)}. El objetivo combinado (40% fundamental, 40% corto plazo, 20% resto) es ${n2(d.obj)}: un ${nf(d.up * 100, 1)}% de recorrido.${d.base ? " Base de la valoración: " + esc(d.base) + "." : ""}`) +
+    P("Escenarios", zs.length ? `En zona de oportunidad en ${zs.length} de 6: ${zs.join(", ")}.` : "No llega a la zona de oportunidad completa, pero está claramente por debajo de su valor teórico: no se espera a apurar el máximo.") +
+    P("Analistas", a ? `Media de ${a.n} analistas: ${n2(a.m)} (${pct((a.m / o.p - 1) * 100, 1)}), entre ${n2(a.lo)} y ${n2(a.hi)}. También ven subida, lo que confirma la valoración.` : "") +
+    P("Fundamentales", fund.length ? fund.join("; ") + "." : "") +
+    P("Momento", mom.join("; ") + ".") +
+    P("Fiabilidad", `${d.conf === "alta" ? "Alta" : d.conf === "media" ? "Media" : "Baja"}${d.risk ? ". Riesgo " + esc(d.risk.charAt(0).toLowerCase() + d.risk.slice(1)) : ""}.`) +
+    P("Diversificación", `Sector: ${esc(d.sec || "—")}.${d.cartera && d.cartera.length ? " Ya había en cartera: " + d.cartera.map(esc).join(", ") + ", así que suma un sector distinto." : " Primera posición de la cartera."}`) +
+    (d.div && !d.div.est ? P("Dividendo", `Tiene un dividendo confirmado de ${n2(d.div.i)} con fecha ex-dividendo el ${d.div.ex.split("-").reverse().join("/")}.`) : "") +
+    P("Plan", `Objetivo ${n2(o.obj)} (+${nf((d.tp || 0) * 100, 1)}%) y stop de pérdidas ${n2(o.stop)} (−${nf((d.sl || 0) * 100, 1)}%), según lo que se mueve el valor en un día normal. Si alcanza el objetivo, no vende: deja correr la ganancia con un stop que sube con el precio.`) +
+    P("Costes de la compra", `${nf(o.costes, 2)} €: 1 € de comisión y ${o.cur === "USD" ? "el cambio de euros a dólares de tu banco" : "el 0,2% del impuesto sobre transacciones financieras"}.`);
+}
+
 // ---------- Simulación (dinero ficticio) ----------
 async function renderSim() {
   const v = $("#view");
@@ -1549,17 +1593,17 @@ async function renderSim() {
         ${grupo("EE. UU.", ventas.filter((o) => o.mk === "US"))}
       </table></div>
     <div class="card"><b>Posiciones abiertas (${pos.length} de ${D.reglas.maxpos})</b>
-      ${pos.length ? pos.map((x) => `<div class="simop">
+      ${pos.length ? pos.map((x) => `<details class="simop"><summary>
         <div class="simh"><b>${esc(x.n)}</b><span class="num ${cl(x.lat)}">${pct(x.g * 100, 2)} · ${sg(x.lat)}</span></div>
         <div class="hero-sec">${x.acc} acciones · compra ${pr(x.pe, x.cur)} · ahora ${pr(x.p, x.cur)} · objetivo ${pr(x.obj, x.cur)} · stop ${pr(x.stop, x.cur)} · desde ${fh(x.f)}</div>
-        <div class="hero-sec">${esc(x.motivo)}</div></div>`).join("") : `<div class="hero-sec" style="margin-top:8px">Ninguna ahora mismo.</div>`}
+        <div class="hero-sec">${esc(x.motivo)}</div><div class="simmas">Ver por qué ›</div></summary><div class="simex">${(() => { const o = D.ops.find((y) => y.id === x.id); return o ? explicarSim(o, D) : ""; })()}</div></details>`).join("") : `<div class="hero-sec" style="margin-top:8px">Ninguna ahora mismo.</div>`}
     </div>
     <div class="card"><b>Histórico de operaciones (${D.ops.length})</b>
-      ${D.ops.length ? D.ops.slice().reverse().map((o) => `<div class="simop">
+      ${D.ops.length ? D.ops.slice().reverse().map((o) => `<details class="simop"><summary>
         <div class="simh"><span><span class="simb ${o.tipo}">${{ compra: "Compra", venta: "Venta", dividendo: "Dividendo" }[o.tipo]}</span> <b>${esc(o.n)}</b></span><span class="hero-sec">${fh(o.f)}</span></div>
         <div class="hero-sec">${o.acc} × ${pr(o.p, o.cur)} = ${eu(o.importe)}${o.tipo === "dividendo" ? " netos" : ""}${o.costes ? " · costes " + eu(o.costes) : ""}</div>
         ${o.tipo === "venta" ? `<div class="num ${cl(o.res)}" style="font-weight:700">${sg(o.res)} (${pct(o.pct, 2)}) · IRPF ${o.irpf >= 0 ? eu(o.irpf) : "compensa " + eu(-o.irpf)} · ${o.ses} ${o.ses === 1 ? "sesión" : "sesiones"}</div>` : ""}
-        <div class="hero-sec">${esc(o.motivo)}</div></div>`).join("") : `<div class="hero-sec" style="margin-top:8px">Aún no hay operaciones. La simulación revisa el mercado cada 20 minutos con la bolsa abierta.</div>`}
+        <div class="hero-sec">${esc(o.motivo)}</div><div class="simmas">Ver por qué ›</div></summary><div class="simex">${explicarSim(o, D)}</div></details>`).join("") : `<div class="hero-sec" style="margin-top:8px">Aún no hay operaciones. La simulación revisa el mercado cada 20 minutos con la bolsa abierta.</div>`}
     </div>
     <div class="aviso-legal"><b>Simulación con dinero ficticio.</b> Esto no es una recomendación de compra o inversión, sino un análisis para estudiar las oportunidades de inversión. Solo IBEX 35, S&P 500 y Nasdaq 100. Precios de Yahoo Finance (pueden ir hasta 15 minutos retrasados). Incluye 1 € de comisión por cada compra y cada venta, el impuesto sobre transacciones financieras (0,2% al comprar acciones españolas) y el cambio euro/dólar de tu banco (${nf(D.reglas.cambio * 100, 2)}% en cada conversión). IRPF estimado al 19%, compensando pérdidas con ganancias.</div>`;
 }

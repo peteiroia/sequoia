@@ -24,7 +24,7 @@
    "zonas": [
     "F"
    ],
-   "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
+   "motivo": "28,9% por debajo de su objetivo combinado \u00b7 oportunidad en 1 de 6 escenarios \u00b7 RSI 35 \u00b7 rebotando en el d\u00eda",
    "pu": 13.165,
    "fu": "2026-12-07T13:53:52.964Z",
    "pmax": 13.265
@@ -48,7 +48,7 @@
    "obj": 4.1678,
    "stop": 4.0005,
    "zonas": [],
-   "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
+   "motivo": "13,2% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 44 \u00b7 rebotando en el d\u00eda",
    "pu": 4.082,
    "fu": "2026-12-07T13:53:52.964Z",
    "pmax": 4.096
@@ -72,7 +72,7 @@
    "obj": 5.1338,
    "stop": 4.9447,
    "zonas": [],
-   "motivo": "10,4% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 47 · rebotando en el día",
+   "motivo": "10,4% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 47 \u00b7 rebotando en el d\u00eda",
    "pu": 5.025,
    "fu": "2026-12-07T13:53:52.964Z",
    "pmax": 5.04
@@ -92,12 +92,50 @@
    "fx": 1.0851,
    "importe": 745.33,
    "costes": 2.49,
-   "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
+   "motivo": "28,9% por debajo de su objetivo combinado \u00b7 oportunidad en 1 de 6 escenarios \u00b7 RSI 35 \u00b7 rebotando en el d\u00eda",
    "zonas": [
     "F"
    ],
    "obj": 13.6145,
-   "stop": 13.0137
+   "stop": 13.0137,
+   "det": {
+    "fv": 17.883,
+    "C": 16.6116,
+    "obj": 17.0858,
+    "up": 0.288,
+    "base": "Beneficio 2026e ~1.200 M\u20ac (9M: 901 M\u20ac, +11%)",
+    "conf": "alta",
+    "sec": "Banca",
+    "risk": "Medio: tipos de inter\u00e9s",
+    "an": {
+     "m": 16.719,
+     "n": 22,
+     "hi": 22.5,
+     "lo": 10.3
+    },
+    "rsi": 35.6,
+    "macd": -0.368,
+    "msen": -0.333,
+    "dia": null,
+    "fu": {
+     "per": 10.5,
+     "perF": 9.2,
+     "roe": 17.6,
+     "roic": null,
+     "wacc": 6.6,
+     "pbv": 1.78,
+     "deuda": null,
+     "peg": 0.42
+    },
+    "div": {
+     "ex": "2027-03-01",
+     "i": 0.338,
+     "est": true
+    },
+    "tp": 0.0263,
+    "sl": 0.0189,
+    "cartera": []
+   }
   },
   {
    "id": 2,
@@ -112,10 +150,50 @@
    "fx": 1.0851,
    "importe": 751.38,
    "costes": 2.5,
-   "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
+   "motivo": "13,2% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 44 \u00b7 rebotando en el d\u00eda",
    "zonas": [],
    "obj": 4.1678,
-   "stop": 4.0005
+   "stop": 4.0005,
+   "det": {
+    "fv": 4.755,
+    "C": 4.5316,
+    "obj": 4.6048,
+    "up": 0.1314,
+    "base": "Beneficio 2026e ~1.200 M\u20ac (9M: 924 M\u20ac, +11,5%)",
+    "conf": "alta",
+    "sec": "Seguros",
+    "risk": "Medio: siniestralidad, Latam",
+    "an": {
+     "m": 4.348,
+     "n": 10,
+     "hi": 5,
+     "lo": 3.8
+    },
+    "rsi": 44.6,
+    "macd": -0.046,
+    "msen": -0.048,
+    "dia": null,
+    "fu": {
+     "per": 10.7,
+     "perF": 9.6,
+     "roe": 18.4,
+     "roic": 28.1,
+     "wacc": 8.4,
+     "pbv": 1.32,
+     "deuda": 0.22,
+     "peg": 0.77
+    },
+    "div": {
+     "ex": "2027-05-26",
+     "i": 0.08,
+     "est": true
+    },
+    "tp": 0.024,
+    "sl": 0.0171,
+    "cartera": [
+     "Bankinter (Banca)"
+    ]
+   }
   },
   {
    "id": 3,
@@ -130,10 +208,51 @@
    "fx": 1.0851,
    "importe": 750.48,
    "costes": 2.5,
-   "motivo": "10,4% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 47 · rebotando en el día",
+   "motivo": "10,4% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 47 \u00b7 rebotando en el d\u00eda",
    "zonas": [],
    "obj": 5.1338,
-   "stop": 4.9447
+   "stop": 4.9447,
+   "det": {
+    "fv": 5.615,
+    "C": 5.441,
+    "obj": 5.5421,
+    "up": 0.104,
+    "base": "Beneficio recurrente 2026e ~215 M\u20ac (9M: 162 M\u20ac)",
+    "conf": "media",
+    "sec": "Inmobiliaria",
+    "risk": "Medio: oficinas, tipos",
+    "an": {
+     "m": 6.18,
+     "n": 16,
+     "hi": 8.5,
+     "lo": 3.9
+    },
+    "rsi": 47.3,
+    "macd": -0.021,
+    "msen": -0.023,
+    "dia": null,
+    "fu": {
+     "per": 9.1,
+     "perF": 13.3,
+     "roe": null,
+     "roic": 2.5,
+     "wacc": 5.3,
+     "pbv": 0.52,
+     "deuda": 13.96,
+     "peg": 1.04
+    },
+    "div": {
+     "ex": "2027-07-09",
+     "i": 0.32,
+     "est": true
+    },
+    "tp": 0.0227,
+    "sl": 0.015,
+    "cartera": [
+     "Bankinter (Banca)",
+     "Mapfre (Seguros)"
+    ]
+   }
   }
  ],
  "evol": [

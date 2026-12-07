@@ -1,9 +1,10 @@
-# Sequoia · Simulación con dinero ficticio: revisa compras y ventas cada 20 minutos con la bolsa abierta.
-# Cubre la Bolsa de Madrid (9:00–17:30) y Wall Street (15:30–22:00, hora de Madrid), en invierno y en verano.
+# Sequoia · Simulación con dinero ficticio.
+# Los avisos programados de GitHub pueden llegar con horas de retraso, así que cada ejecución se queda
+# trabajando toda la jornada: revisa compras y ventas cada 10 minutos hasta el cierre de Wall Street (22:00 en Madrid).
 name: Simulación
 on:
   schedule:
-    - cron: "*/20 7-21 * * 1-5"
+    - cron: "5 7,8,10,12,14,16,18 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,19 +14,25 @@ concurrency:
 jobs:
   simular:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Simular
-        run: node scripts/simular.mjs
-      - name: Guardar
+      - name: Simular durante la jornada
         run: |
           git config user.name "sequoia-bot"
           git config user.email "sequoia-bot@users.noreply.github.com"
-          git add data/simulacion.json
-          git diff --cached --quiet && exit 0
-          git commit -q -m "Simulación $(date -u +%Y-%m-%dT%H:%M)"
-          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+          fin=$((SECONDS + 20700))
+          while [ $SECONDS -lt $fin ]; do
+            git pull -q --rebase || true
+            rc=0; node scripts/simular.mjs || rc=$?
+            git add data/simulacion.json
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Simulación $(date -u +%Y-%m-%dT%H:%M)"
+              for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+            fi
+            [ $rc -eq 3 ] && break
+            sleep 600
+          done

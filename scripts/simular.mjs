@@ -94,7 +94,11 @@ const ref = await lote(["^IBEX", "^GSPC", "EURUSD=X"]);
 const abierto = { ES: !!ref["^IBEX"]?.abierto, US: !!ref["^GSPC"]?.abierto };
 const fx = ref["EURUSD=X"]?.p || RES.eurusd || RES.fx?.EURUSD || 1.08;
 console.log("Abierto:", abierto, "EURUSD", fx);
-if (!abierto.ES && !abierto.US) { console.log("Bolsas cerradas: nada que hacer"); process.exit(0); }
+if (!abierto.ES && !abierto.US) {
+  const h = +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", hour12: false }).format(new Date());
+  const w = new Date().getUTCDay(), fin = w === 0 || w === 6 || h >= 22;
+  console.log("Bolsas cerradas:", fin ? "fin de la jornada" : "esperando apertura"); process.exit(fin ? 3 : 0);
+}
 
 const aEur = (v, cur, rate = fx) => (cur === "USD" ? v / rate : v);
 let realizado = S.ops.filter((o) => o.tipo === "venta").reduce((a, o) => a + o.res, 0);
@@ -207,7 +211,8 @@ const ev = S.evol[S.evol.length - 1];
 if (ev && ev.f === hoy) ev.v = pat; else S.evol.push({ f: hoy, v: pat });
 S.caja = rd(S.caja); S.fx = rd(fx, 4); S.act = new Date().toISOString();
 // solo se guarda si hubo operaciones o una vez por hora (para no desplegar la web cada 20 minutos)
-if (S.ops.length !== opsAntes || new Date().getUTCMinutes() < 20 || process.env.FORZAR) {
+const ultimo = lee(F, {}).act; // guarda si hubo operaciones o si hace más de 55 minutos del último guardado
+if (S.ops.length !== opsAntes || !ultimo || Date.now() - Date.parse(ultimo) > 55 * 60000 || process.env.FORZAR) {
   fs.writeFileSync(F, JSON.stringify(S, null, 1));
   console.log("Guardado. Patrimonio", pat, "caja", S.caja, "posiciones", S.pos.map((x) => x.t).join(","));
 } else console.log("Sin cambios que guardar. Patrimonio", pat);

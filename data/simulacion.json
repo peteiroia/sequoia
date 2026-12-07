@@ -1,13 +1,143 @@
 {
  "inicio": "2026-12-07",
  "capital": 3000,
- "caja": 3000,
- "pos": [],
- "ops": [],
+ "caja": 752.82,
+ "pos": [
+  {
+   "id": 1,
+   "t": "BKT",
+   "y": "BKT.MC",
+   "n": "Bankinter",
+   "sec": "Banca",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 56,
+   "pe": 13.265,
+   "fx": 1.0851,
+   "coste": 745.33,
+   "dia": "2026-12-07",
+   "f": "2026-12-07T09:53:18.340Z",
+   "tp": 0.0263,
+   "sl": 0.0189,
+   "obj": 13.6145,
+   "stop": 13.0137,
+   "zonas": [
+    "F"
+   ],
+   "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
+   "pu": 13.265
+  },
+  {
+   "id": 2,
+   "t": "MAP",
+   "y": "MAP.MC",
+   "n": "Mapfre",
+   "sec": "Seguros",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 184,
+   "pe": 4.07,
+   "fx": 1.0851,
+   "coste": 751.38,
+   "dia": "2026-12-07",
+   "f": "2026-12-07T09:53:18.340Z",
+   "tp": 0.024,
+   "sl": 0.0171,
+   "obj": 4.1678,
+   "stop": 4.0005,
+   "zonas": [],
+   "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
+   "pu": 4.07
+  },
+  {
+   "id": 3,
+   "t": "COL",
+   "y": "COL.MC",
+   "n": "Colonial",
+   "sec": "Inmobiliaria",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 149,
+   "pe": 5.02,
+   "fx": 1.0851,
+   "coste": 750.48,
+   "dia": "2026-12-07",
+   "f": "2026-12-07T09:53:18.340Z",
+   "tp": 0.0227,
+   "sl": 0.015,
+   "obj": 5.1338,
+   "stop": 4.9447,
+   "zonas": [],
+   "motivo": "10,4% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 47 · rebotando en el día",
+   "pu": 5.02
+  }
+ ],
+ "ops": [
+  {
+   "id": 1,
+   "f": "2026-12-07T09:53:18.340Z",
+   "tipo": "compra",
+   "t": "BKT",
+   "n": "Bankinter",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 56,
+   "p": 13.265,
+   "fx": 1.0851,
+   "importe": 745.33,
+   "costes": 2.49,
+   "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
+   "zonas": [
+    "F"
+   ],
+   "obj": 13.6145,
+   "stop": 13.0137
+  },
+  {
+   "id": 2,
+   "f": "2026-12-07T09:53:18.340Z",
+   "tipo": "compra",
+   "t": "MAP",
+   "n": "Mapfre",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 184,
+   "p": 4.07,
+   "fx": 1.0851,
+   "importe": 751.38,
+   "costes": 2.5,
+   "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
+   "zonas": [],
+   "obj": 4.1678,
+   "stop": 4.0005
+  },
+  {
+   "id": 3,
+   "f": "2026-12-07T09:53:18.340Z",
+   "tipo": "compra",
+   "t": "COL",
+   "n": "Colonial",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 149,
+   "p": 5.02,
+   "fx": 1.0851,
+   "importe": 750.48,
+   "costes": 2.5,
+   "motivo": "10,4% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 47 · rebotando en el día",
+   "zonas": [],
+   "obj": 5.1338,
+   "stop": 4.9447
+  }
+ ],
  "evol": [
   {
    "f": "2026-12-05",
    "v": 3000
+  },
+  {
+   "f": "2026-12-07",
+   "v": 2992.52
   }
  ],
  "reglas": {
@@ -22,5 +152,6 @@
   "maxhold": 10,
   "objetivo": 2
  },
- "act": null
+ "act": "2026-12-07T09:53:18.340Z",
+ "fx": 1.0851
 }

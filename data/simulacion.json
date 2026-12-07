@@ -24,7 +24,7 @@
    "zonas": [
     "F"
    ],
-   "motivo": "28,9% por debajo de su objetivo combinado \u00b7 oportunidad en 1 de 6 escenarios \u00b7 RSI 35 \u00b7 rebotando en el d\u00eda",
+   "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
    "pu": 13.18,
    "fu": "2026-12-07T14:54:05.702Z",
    "pmax": 13.265
@@ -48,7 +48,7 @@
    "obj": 4.1678,
    "stop": 4.0005,
    "zonas": [],
-   "motivo": "13,2% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 44 \u00b7 rebotando en el d\u00eda",
+   "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
    "pu": 4.09,
    "fu": "2026-12-07T14:54:05.702Z",
    "pmax": 4.096
@@ -72,7 +72,7 @@
    "obj": 5.1338,
    "stop": 4.9447,
    "zonas": [],
-   "motivo": "10,4% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 47 \u00b7 rebotando en el d\u00eda",
+   "motivo": "10,4% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 47 · rebotando en el día",
    "pu": 5.04,
    "fu": "2026-12-07T14:54:05.702Z",
    "pmax": 5.04
@@ -100,9 +100,9 @@
     "L",
     "A"
    ],
-   "motivo": "43,9% por debajo de su objetivo combinado \u00b7 oportunidad en 3 de 6 escenarios \u00b7 RSI 36 \u00b7 rebotando en el d\u00eda",
-   "pu": 59.144,
-   "fu": "2026-12-07T18:55:49.000Z",
+   "motivo": "43,9% por debajo de su objetivo combinado · oportunidad en 3 de 6 escenarios · RSI 36 · rebotando en el día",
+   "pu": 59.005,
+   "fu": "2026-12-07T19:55:55.933Z",
    "pmax": 59.144
   }
  ],
@@ -120,7 +120,7 @@
    "fx": 1.0851,
    "importe": 744.33,
    "costes": 1.49,
-   "motivo": "28,9% por debajo de su objetivo combinado \u00b7 oportunidad en 1 de 6 escenarios \u00b7 RSI 35 \u00b7 rebotando en el d\u00eda",
+   "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
    "zonas": [
     "F"
    ],
@@ -131,10 +131,10 @@
     "C": 16.6116,
     "obj": 17.0858,
     "up": 0.288,
-    "base": "Beneficio 2026e ~1.200 M\u20ac (9M: 901 M\u20ac, +11%)",
+    "base": "Beneficio 2026e ~1.200 M€ (9M: 901 M€, +11%)",
     "conf": "alta",
     "sec": "Banca",
-    "risk": "Medio: tipos de inter\u00e9s",
+    "risk": "Medio: tipos de interés",
     "an": {
      "m": 16.719,
      "n": 22,
@@ -178,7 +178,7 @@
    "fx": 1.0851,
    "importe": 750.38,
    "costes": 1.5,
-   "motivo": "13,2% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 44 \u00b7 rebotando en el d\u00eda",
+   "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
    "zonas": [],
    "obj": 4.1678,
    "stop": 4.0005,
@@ -187,7 +187,7 @@
     "C": 4.5316,
     "obj": 4.6048,
     "up": 0.1314,
-    "base": "Beneficio 2026e ~1.200 M\u20ac (9M: 924 M\u20ac, +11,5%)",
+    "base": "Beneficio 2026e ~1.200 M€ (9M: 924 M€, +11,5%)",
     "conf": "alta",
     "sec": "Seguros",
     "risk": "Medio: siniestralidad, Latam",
@@ -236,7 +236,7 @@
    "fx": 1.0851,
    "importe": 749.48,
    "costes": 1.5,
-   "motivo": "10,4% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 47 \u00b7 rebotando en el d\u00eda",
+   "motivo": "10,4% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 47 · rebotando en el día",
    "zonas": [],
    "obj": 5.1338,
    "stop": 4.9447,
@@ -245,7 +245,7 @@
     "C": 5.441,
     "obj": 5.5421,
     "up": 0.104,
-    "base": "Beneficio recurrente 2026e ~215 M\u20ac (9M: 162 M\u20ac)",
+    "base": "Beneficio recurrente 2026e ~215 M€ (9M: 162 M€)",
     "conf": "media",
     "sec": "Inmobiliaria",
     "risk": "Medio: oficinas, tipos",
@@ -295,7 +295,7 @@
    "fx": 1.0865,
    "importe": 710.17,
    "costes": 8.18,
-   "motivo": "43,9% por debajo de su objetivo combinado \u00b7 oportunidad en 3 de 6 escenarios \u00b7 RSI 36 \u00b7 rebotando en el d\u00eda",
+   "motivo": "43,9% por debajo de su objetivo combinado · oportunidad en 3 de 6 escenarios · RSI 36 · rebotando en el día",
    "zonas": [
     "F",
     "L",
@@ -306,7 +306,7 @@
     "C": 81.8724,
     "obj": 84.4538,
     "up": 0.4395,
-    "base": "Beneficio neto estimado ~14.840 M$ (BAI 12 meses: 18.550 M$ \u00d7 0,8)",
+    "base": "Beneficio neto estimado ~14.840 M$ (BAI 12 meses: 18.550 M$ × 0,8)",
     "conf": "media",
     "sec": "Medios",
     "risk": "Medio",
@@ -353,7 +353,7 @@
   },
   {
    "f": "2026-12-07",
-   "v": 2990
+   "v": 2992.79
   }
  ],
  "reglas": {
@@ -368,6 +368,6 @@
   "maxhold": 10,
   "objetivo": 2
  },
- "act": "2026-12-07T18:55:49.000Z",
- "fx": 1.0879
+ "act": "2026-12-07T19:55:55.933Z",
+ "fx": 1.0872
 }

@@ -101,8 +101,8 @@
     "A"
    ],
    "motivo": "43,9% por debajo de su objetivo combinado · oportunidad en 3 de 6 escenarios · RSI 36 · rebotando en el día",
-   "pu": 59.005,
-   "fu": "2026-12-07T19:55:55.933Z",
+   "pu": 58.88,
+   "fu": "2026-12-07T20:56:03.854Z",
    "pmax": 59.144
   }
  ],
@@ -353,7 +353,7 @@
   },
   {
    "f": "2026-12-07",
-   "v": 2992.79
+   "v": 2991.17
   }
  ],
  "reglas": {
@@ -368,6 +368,6 @@
   "maxhold": 10,
   "objetivo": 2
  },
- "act": "2026-12-07T19:55:55.933Z",
- "fx": 1.0872
+ "act": "2026-12-07T20:56:03.855Z",
+ "fx": 1.0874
 }

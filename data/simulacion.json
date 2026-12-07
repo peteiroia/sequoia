@@ -1,7 +1,7 @@
 {
  "inicio": "2026-12-07",
  "capital": 3000,
- "caja": 752.82,
+ "caja": 41.65,
  "pos": [
   {
    "id": 1,
@@ -24,9 +24,9 @@
    "zonas": [
     "F"
    ],
-   "motivo": "28,9% por debajo de su objetivo combinado \u00b7 oportunidad en 1 de 6 escenarios \u00b7 RSI 35 \u00b7 rebotando en el d\u00eda",
-   "pu": 13.165,
-   "fu": "2026-12-07T13:53:52.964Z",
+   "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
+   "pu": 13.18,
+   "fu": "2026-12-07T14:54:05.702Z",
    "pmax": 13.265
   },
   {
@@ -48,9 +48,9 @@
    "obj": 4.1678,
    "stop": 4.0005,
    "zonas": [],
-   "motivo": "13,2% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 44 \u00b7 rebotando en el d\u00eda",
-   "pu": 4.082,
-   "fu": "2026-12-07T13:53:52.964Z",
+   "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
+   "pu": 4.09,
+   "fu": "2026-12-07T14:54:05.702Z",
    "pmax": 4.096
   },
   {
@@ -72,10 +72,36 @@
    "obj": 5.1338,
    "stop": 4.9447,
    "zonas": [],
-   "motivo": "10,4% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 47 \u00b7 rebotando en el d\u00eda",
-   "pu": 5.025,
-   "fu": "2026-12-07T13:53:52.964Z",
+   "motivo": "10,4% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 47 · rebotando en el día",
+   "pu": 5.04,
+   "fu": "2026-12-07T14:54:05.702Z",
    "pmax": 5.04
+  },
+  {
+   "id": 4,
+   "t": "NFLX",
+   "y": "NFLX",
+   "n": "Netflix",
+   "sec": "Medios",
+   "mk": "US",
+   "cur": "USD",
+   "acc": 13,
+   "pe": 58.67,
+   "fx": 1.0865,
+   "coste": 711.17,
+   "dia": "2026-12-07",
+   "f": "2026-12-07T14:54:07.424Z",
+   "tp": 0.0595,
+   "sl": 0.0268,
+   "obj": 62.1629,
+   "stop": 57.0951,
+   "zonas": [
+    "F",
+    "L",
+    "A"
+   ],
+   "motivo": "43,9% por debajo de su objetivo combinado · oportunidad en 3 de 6 escenarios · RSI 36 · rebotando en el día",
+   "pu": 58.67
   }
  ],
  "ops": [
@@ -92,7 +118,7 @@
    "fx": 1.0851,
    "importe": 745.33,
    "costes": 2.49,
-   "motivo": "28,9% por debajo de su objetivo combinado \u00b7 oportunidad en 1 de 6 escenarios \u00b7 RSI 35 \u00b7 rebotando en el d\u00eda",
+   "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
    "zonas": [
     "F"
    ],
@@ -103,10 +129,10 @@
     "C": 16.6116,
     "obj": 17.0858,
     "up": 0.288,
-    "base": "Beneficio 2026e ~1.200 M\u20ac (9M: 901 M\u20ac, +11%)",
+    "base": "Beneficio 2026e ~1.200 M€ (9M: 901 M€, +11%)",
     "conf": "alta",
     "sec": "Banca",
-    "risk": "Medio: tipos de inter\u00e9s",
+    "risk": "Medio: tipos de interés",
     "an": {
      "m": 16.719,
      "n": 22,
@@ -150,7 +176,7 @@
    "fx": 1.0851,
    "importe": 751.38,
    "costes": 2.5,
-   "motivo": "13,2% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 44 \u00b7 rebotando en el d\u00eda",
+   "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
    "zonas": [],
    "obj": 4.1678,
    "stop": 4.0005,
@@ -159,7 +185,7 @@
     "C": 4.5316,
     "obj": 4.6048,
     "up": 0.1314,
-    "base": "Beneficio 2026e ~1.200 M\u20ac (9M: 924 M\u20ac, +11,5%)",
+    "base": "Beneficio 2026e ~1.200 M€ (9M: 924 M€, +11,5%)",
     "conf": "alta",
     "sec": "Seguros",
     "risk": "Medio: siniestralidad, Latam",
@@ -208,7 +234,7 @@
    "fx": 1.0851,
    "importe": 750.48,
    "costes": 2.5,
-   "motivo": "10,4% por debajo de su objetivo combinado \u00b7 bajo su valor te\u00f3rico, sin llegar a la zona de oportunidad \u00b7 RSI 47 \u00b7 rebotando en el d\u00eda",
+   "motivo": "10,4% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 47 · rebotando en el día",
    "zonas": [],
    "obj": 5.1338,
    "stop": 4.9447,
@@ -217,7 +243,7 @@
     "C": 5.441,
     "obj": 5.5421,
     "up": 0.104,
-    "base": "Beneficio recurrente 2026e ~215 M\u20ac (9M: 162 M\u20ac)",
+    "base": "Beneficio recurrente 2026e ~215 M€ (9M: 162 M€)",
     "conf": "media",
     "sec": "Inmobiliaria",
     "risk": "Medio: oficinas, tipos",
@@ -253,6 +279,69 @@
      "Mapfre (Seguros)"
     ]
    }
+  },
+  {
+   "id": 4,
+   "f": "2026-12-07T14:54:07.424Z",
+   "tipo": "compra",
+   "t": "NFLX",
+   "n": "Netflix",
+   "mk": "US",
+   "cur": "USD",
+   "acc": 13,
+   "p": 58.67,
+   "fx": 1.0865,
+   "importe": 711.17,
+   "costes": 9.18,
+   "motivo": "43,9% por debajo de su objetivo combinado · oportunidad en 3 de 6 escenarios · RSI 36 · rebotando en el día",
+   "zonas": [
+    "F",
+    "L",
+    "A"
+   ],
+   "det": {
+    "fv": 88.51,
+    "C": 81.8724,
+    "obj": 84.4538,
+    "up": 0.4395,
+    "base": "Beneficio neto estimado ~14.840 M$ (BAI 12 meses: 18.550 M$ × 0,8)",
+    "conf": "media",
+    "sec": "Medios",
+    "risk": "Medio",
+    "an": {
+     "m": 84.549,
+     "n": 43,
+     "hi": 126,
+     "lo": 57
+    },
+    "rsi": 36.4,
+    "macd": -1.609,
+    "msen": -1.839,
+    "dia": 0.0119,
+    "p30": 58.06999969482422,
+    "ab": 58.084999084472656,
+    "fu": {
+     "per": 16.8,
+     "perF": 15.4,
+     "roe": 53.5,
+     "roic": 31.9,
+     "wacc": 8.6,
+     "pbv": 8.13,
+     "deuda": 0.58,
+     "peg": 0.67
+    },
+    "div": null,
+    "bonoDiv": 0,
+    "tp": 0.05953531558877155,
+    "sl": 0.026843719137683904,
+    "cartera": [
+     "Bankinter (Banca)",
+     "Mapfre (Seguros)",
+     "Colonial (Inmobiliaria)"
+    ]
+   },
+   "obj": 62.1629,
+   "stop": 57.0951
   }
  ],
  "evol": [
@@ -262,7 +351,7 @@
   },
   {
    "f": "2026-12-07",
-   "v": 2989.87
+   "v": 2985.24
   }
  ],
  "reglas": {
@@ -277,6 +366,6 @@
   "maxhold": 10,
   "objetivo": 2
  },
- "act": "2026-12-07T13:53:53.263Z",
- "fx": 1.0873
+ "act": "2026-12-07T14:54:07.425Z",
+ "fx": 1.0865
 }

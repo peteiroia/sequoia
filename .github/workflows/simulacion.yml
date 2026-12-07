@@ -1,38 +1,56 @@
-# Sequoia · Simulación con dinero ficticio.
-# Los avisos programados de GitHub pueden llegar con horas de retraso, así que cada ejecución se queda
-# trabajando toda la jornada: revisa compras y ventas cada 10 minutos hasta el cierre de Wall Street (22:00 en Madrid).
+# Sequoia · Simulación con dinero ficticio y "reloj" de la app.
+# Los avisos programados de GitHub no son fiables (llegan con horas de retraso o no llegan), así que esta
+# ejecución trabaja sin parar: revisa compras y ventas cada 10 minutos con la bolsa abierta y, antes de agotar
+# su tiempo máximo, lanza la siguiente. Además lanza la actualización de cotizaciones y las noticias a su hora.
 name: Simulación
 on:
   schedule:
-    - cron: "5 7,8,10,12,14,16,18 * * 1-5"
+    - cron: "5 */3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: simulacion
   cancel-in-progress: false
 jobs:
   simular:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Simular durante la jornada
+      - name: Simular y llevar el reloj
         run: |
           git config user.name "sequoia-bot"
           git config user.email "sequoia-bot@users.noreply.github.com"
-          fin=$((SECONDS + 20700))
+          # lanza un flujo si no se ha ejecutado desde el inicio de su franja horaria (hora de Madrid)
+          lanzar() { # $1 flujo, $2 hora de Madrid (HH), $3 minuto, $4 solo laborables (1/0)
+            local dow=$(TZ=Europe/Madrid date +%u) now=$(date -u +%s)
+            [ "$4" = 1 ] && [ "$dow" -gt 5 ] && return
+            local ini=$(TZ=Europe/Madrid date -d "today $2:$3" +%s)
+            [ $now -lt $ini ] && return
+            [ $((now - ini)) -gt 7200 ] && return
+            local desde=$(date -u -d @$ini +%Y-%m-%dT%H:%M:%SZ)
+            local n=$(gh api "repos/$REPO/actions/workflows/$1/runs?created=>=$desde&per_page=1" --jq '.total_count' 2>/dev/null || echo 1)
+            if [ "$n" = 0 ]; then echo "Lanzo $1"; gh api -X POST "repos/$REPO/actions/workflows/$1/dispatches" -f ref=main || true; fi
+          }
+          fin=$((SECONDS + 20400))
           while [ $SECONDS -lt $fin ]; do
+            lanzar actualizar.yml 08 15 1; lanzar actualizar.yml 17 50 1; lanzar actualizar.yml 22 40 1; lanzar noticias.yml 08 15 0
             git pull -q --rebase || true
-            rc=0; node scripts/simular.mjs || rc=$?
+            node scripts/simular.mjs || true
             git add data/simulacion.json
             if ! git diff --cached --quiet; then
               git commit -q -m "Simulación $(date -u +%Y-%m-%dT%H:%M)"
               for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
             fi
-            [ $rc -eq 3 ] && break
             sleep 600
           done
+          echo "Relevo: lanzo la siguiente ejecución"
+          gh api -X POST "repos/$REPO/actions/workflows/simulacion.yml/dispatches" -f ref=main

@@ -17,7 +17,7 @@ const MAXSES = 3;            // sesiones como mucho por operación
 const IRPF = 0.19;           // tipo del ahorro hasta 6.000 € de ganancia
 const TOBIN = 0.002;         // impuesto sobre transacciones financieras (compras de acciones españolas)
 const CAMBIO = 0.011657;     // diferencia de cambio euro/dólar de tu banco, en cada conversión
-const COMISION = 1;          // comisión del bróker por cada orden de compra o de venta (€)
+const COMISION = 0;          // sin comisión del bróker (solo impuestos y cambio de divisa)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rd = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
 const es = (x, n = 1) => String(rd(x, n)).replace(".", ",");

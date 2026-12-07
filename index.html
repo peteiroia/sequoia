@@ -1478,7 +1478,7 @@ function explicarSim(o, D) {
     else por = esc(o.motivo);
     return P("Por qué vende", por) +
       P("Resultado", `Compra a ${n2(d.pe || c?.p)} y venta a ${n2(o.p)}${g != null ? " (" + pct(g * 100, 2) + " en precio)" : ""} tras ${o.ses} ${o.ses === 1 ? "sesión" : "sesiones"}. Costó ${nf(d.coste || c?.importe || 0, 2)} € con costes y se recuperan ${nf(o.importe, 2)} €: ${o.res >= 0 ? "ganancia" : "pérdida"} de ${nf(Math.abs(o.res), 2)} € (${pct(o.pct, 2)}).`) +
-      P("Costes de la venta", `${nf(o.costes, 2)} €: 1 € de comisión${o.cur === "USD" ? " y el cambio de dólares a euros de tu banco" : ""}.`) +
+      P("Costes de la venta", o.costes ? `${nf(o.costes, 2)} €: el cambio de dólares a euros de tu banco.` : "Ninguno: sin comisión del bróker.") +
       P("IRPF", o.irpf > 0 ? `19% de la ganancia: ${nf(o.irpf, 2)} €.` : o.irpf < 0 ? `La pérdida compensa ganancias anteriores: devuelve ${nf(-o.irpf, 2)} € de IRPF estimado.` : "Sin impuesto: no hay ganancia neta acumulada.");
   }
   // compra
@@ -1501,7 +1501,7 @@ function explicarSim(o, D) {
     P("Diversificación", `Sector: ${esc(d.sec || "—")}.${d.cartera && d.cartera.length ? " Ya había en cartera: " + d.cartera.map(esc).join(", ") + ", así que suma un sector distinto." : " Primera posición de la cartera."}`) +
     (d.div && !d.div.est ? P("Dividendo", `Tiene un dividendo confirmado de ${n2(d.div.i)} con fecha ex-dividendo el ${d.div.ex.split("-").reverse().join("/")}.`) : "") +
     P("Plan", `Objetivo ${n2(o.obj)} (+${nf((d.tp || 0) * 100, 1)}%) y stop de pérdidas ${n2(o.stop)} (−${nf((d.sl || 0) * 100, 1)}%), según lo que se mueve el valor en un día normal. Si alcanza el objetivo, no vende: deja correr la ganancia con un stop que sube con el precio.`) +
-    P("Costes de la compra", `${nf(o.costes, 2)} €: 1 € de comisión y ${o.cur === "USD" ? "el cambio de euros a dólares de tu banco" : "el 0,2% del impuesto sobre transacciones financieras"}.`);
+    P("Costes de la compra", `${nf(o.costes, 2)} €: ${o.cur === "USD" ? "el cambio de euros a dólares de tu banco" : "el 0,2% del impuesto sobre transacciones financieras (Tasa Tobin)"}.`);
 }
 
 // ---------- Simulación (dinero ficticio) ----------
@@ -1605,7 +1605,7 @@ async function renderSim() {
         ${o.tipo === "venta" ? `<div class="num ${cl(o.res)}" style="font-weight:700">${sg(o.res)} (${pct(o.pct, 2)}) · IRPF ${o.irpf >= 0 ? eu(o.irpf) : "compensa " + eu(-o.irpf)} · ${o.ses} ${o.ses === 1 ? "sesión" : "sesiones"}</div>` : ""}
         <div class="hero-sec">${esc(o.motivo)}</div><div class="simmas">Ver por qué ›</div></summary><div class="simex">${explicarSim(o, D)}</div></details>`).join("") : `<div class="hero-sec" style="margin-top:8px">Aún no hay operaciones. La simulación revisa el mercado cada 20 minutos con la bolsa abierta.</div>`}
     </div>
-    <div class="aviso-legal"><b>Simulación con dinero ficticio.</b> Esto no es una recomendación de compra o inversión, sino un análisis para estudiar las oportunidades de inversión. Solo IBEX 35, S&P 500 y Nasdaq 100. Precios de Yahoo Finance (pueden ir hasta 15 minutos retrasados). Incluye 1 € de comisión por cada compra y cada venta, el impuesto sobre transacciones financieras (0,2% al comprar acciones españolas) y el cambio euro/dólar de tu banco (${nf(D.reglas.cambio * 100, 2)}% en cada conversión). IRPF estimado al 19%, compensando pérdidas con ganancias.</div>`;
+    <div class="aviso-legal"><b>Simulación con dinero ficticio.</b> Esto no es una recomendación de compra o inversión, sino un análisis para estudiar las oportunidades de inversión. Solo IBEX 35, S&P 500 y Nasdaq 100. Precios de Yahoo Finance (pueden ir hasta 15 minutos retrasados). Sin comisión del bróker. Incluye el impuesto sobre transacciones financieras (0,2% al comprar acciones españolas) y el cambio euro/dólar de tu banco (${nf(D.reglas.cambio * 100, 2)}% en cada conversión). IRPF estimado al 19%, compensando pérdidas con ganancias.</div>`;
 }
 
 // ---------- eventos ----------
@@ -1646,7 +1646,7 @@ const AYUDA = {
      "Objetivo: duplicar los 3.000 € iniciales cuanto antes y seguir creciendo. Todo lo que se gana se reinvierte (interés compuesto).",
      "Ingresos pasivos: si una acción comprada está en cartera en su fecha ex-dividendo confirmada, cobra el dividendo (con la retención del 19%) y lo reinvierte. A igualdad de condiciones, prefiere valores con un dividendo confirmado en los próximos 5 días.",
      "Hasta 4 posiciones a la vez (un 25% del patrimonio cada una), de sectores distintos y como mucho 3 en el mismo mercado; acciones enteras. Corta las pérdidas rápido (stop del 1,5–4% según lo que se mueve el valor) y deja correr las ganancias: al llegar a su objetivo o a su valor de corto plazo no vende, sino que activa un stop que sube con el precio y vende cuando retrocede desde su máximo, siempre por encima de los costes. Vende también si entra en zona de venta por fundamentales, si en 3 sesiones no ha avanzado o, como mucho, a las 10 sesiones.",
-     "Costes incluidos: 1 € de comisión en cada compra y en cada venta, 0,2% de impuesto sobre transacciones financieras al comprar acciones españolas y el cambio euro/dólar de tu banco en cada conversión. El IRPF se estima al 19% de la ganancia neta: las pérdidas compensan las ganancias."]],
+     "Costes incluidos (sin comisión del bróker): 0,2% de impuesto sobre transacciones financieras al comprar acciones españolas y el cambio euro/dólar de tu banco en cada conversión. El IRPF se estima al 19% de la ganancia neta: las pérdidas compensan las ganancias."]],
   ref: ["Valor de referencia", "El precio que el escenario elegido considera justo.",
     ["Es la línea blanca discontinua del gráfico y el centro de la franja naranja. Cambia según el escenario: en Fundamental es lo que vale el negocio; en Técnico, el nivel al que suele volver la cotización; en Largo, Medio y Corto plazo, una mezcla de los dos; y en Analistas, su precio objetivo medio.",
      "Compararlo con el precio te dice si la acción cotiza cara (por encima) o barata (por debajo). El % de la ficha es justo esa diferencia."]],

@@ -1,7 +1,7 @@
 {
  "inicio": "2026-12-07",
  "capital": 3000,
- "caja": 45.65,
+ "caja": 121.69,
  "pos": [
   {
    "id": 1,
@@ -25,8 +25,8 @@
     "F"
    ],
    "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
-   "pu": 13.32,
-   "fu": "2026-12-08T15:18:33.754Z",
+   "pu": 13.275,
+   "fu": "2026-12-08T16:08:40.404Z",
    "pmax": 13.385
   },
   {
@@ -49,33 +49,9 @@
    "stop": 4.0005,
    "zonas": [],
    "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 4.106,
-   "fu": "2026-12-08T15:18:33.754Z",
+   "pu": 4.09,
+   "fu": "2026-12-08T16:08:40.404Z",
    "pmax": 4.114
-  },
-  {
-   "id": 3,
-   "t": "COL",
-   "y": "COL.MC",
-   "n": "Colonial",
-   "sec": "Inmobiliaria",
-   "mk": "ES",
-   "cur": "EUR",
-   "acc": 149,
-   "pe": 5.02,
-   "fx": 1.0851,
-   "coste": 749.48,
-   "dia": "2026-12-07",
-   "f": "2026-12-07T09:53:18.340Z",
-   "tp": 0.0227,
-   "sl": 0.015,
-   "obj": 5.1338,
-   "stop": 4.9447,
-   "zonas": [],
-   "motivo": "10,4% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 47 · rebotando en el día",
-   "pu": 4.958,
-   "fu": "2026-12-08T15:18:33.754Z",
-   "pmax": 5.04
   },
   {
    "id": 4,
@@ -101,9 +77,34 @@
     "A"
    ],
    "motivo": "43,9% por debajo de su objetivo combinado · oportunidad en 3 de 6 escenarios · RSI 36 · rebotando en el día",
-   "pu": 59.88,
-   "fu": "2026-12-08T15:18:33.754Z",
+   "pu": 59.125,
+   "fu": "2026-12-08T16:08:40.404Z",
    "pmax": 59.88
+  },
+  {
+   "id": 6,
+   "t": "LDOS",
+   "y": "LDOS",
+   "n": "Leidos",
+   "sec": "Industria",
+   "mk": "US",
+   "cur": "USD",
+   "acc": 5,
+   "pe": 141.785,
+   "fx": 1.0871,
+   "coste": 659.73,
+   "dia": "2026-12-08",
+   "f": "2026-12-08T16:08:41.715Z",
+   "tp": 0.0582,
+   "sl": 0.0279,
+   "obj": 150.0395,
+   "stop": 137.8259,
+   "zonas": [
+    "F",
+    "L"
+   ],
+   "motivo": "31,2% por debajo de su objetivo combinado · oportunidad en 2 de 6 escenarios · RSI 59 · rebotando en el día",
+   "pu": 141.785
   }
  ],
  "ops": [
@@ -344,6 +345,106 @@
    },
    "obj": 62.1629,
    "stop": 57.0951
+  },
+  {
+   "id": 5,
+   "f": "2026-12-08T16:08:40.404Z",
+   "tipo": "venta",
+   "t": "COL",
+   "n": "Colonial",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 149,
+   "p": 4.938,
+   "fx": 1.0871,
+   "importe": 735.76,
+   "costes": 0,
+   "res": -13.72,
+   "pct": -1.83,
+   "irpf": 0,
+   "ses": 1,
+   "motivo": "Stop de pérdidas (−1,5%)",
+   "compra": 3,
+   "zonas": [],
+   "det": {
+    "pe": 5.02,
+    "pmax": 5.04,
+    "trail": false,
+    "stopT": null,
+    "be": 0.004,
+    "tp": 0.0227,
+    "sl": 0.015,
+    "coste": 749.48,
+    "fv": 5.615,
+    "C": 5.4412,
+    "realizado": -13.72
+   }
+  },
+  {
+   "id": 6,
+   "f": "2026-12-08T16:08:41.715Z",
+   "tipo": "compra",
+   "t": "LDOS",
+   "n": "Leidos",
+   "mk": "US",
+   "cur": "USD",
+   "acc": 5,
+   "p": 141.785,
+   "fx": 1.0871,
+   "importe": 659.73,
+   "costes": 7.6,
+   "motivo": "31,2% por debajo de su objetivo combinado · oportunidad en 2 de 6 escenarios · RSI 59 · rebotando en el día",
+   "zonas": [
+    "F",
+    "L"
+   ],
+   "det": {
+    "fv": 205.802,
+    "C": 176.2838,
+    "obj": 186.0411,
+    "up": 0.3121,
+    "base": "Media del beneficio de 12 meses (1419 M$) y del previsto (1442 M$). Valoración automática con parámetros del sector",
+    "conf": "automática",
+    "sec": "Industria",
+    "risk": "Valoración automática: revisar antes de usar",
+    "an": {
+     "m": 153.733,
+     "n": 15,
+     "hi": 225,
+     "lo": 120
+    },
+    "rsi": 59.3,
+    "macd": 1.499,
+    "msen": 0.281,
+    "dia": 0.0285,
+    "p30": 141.19000244140625,
+    "ab": 137.60000610351562,
+    "fu": {
+     "per": 12.2,
+     "perF": 11.7,
+     "roe": 28.3,
+     "roic": 15,
+     "wacc": 7.5,
+     "pbv": 3.25,
+     "deuda": 2.46,
+     "peg": 0.81
+    },
+    "div": {
+     "ex": "2026-12-15",
+     "i": 0.43,
+     "est": false
+    },
+    "bonoDiv": 0.003,
+    "tp": 0.05821831819376262,
+    "sl": 0.027923454555010097,
+    "cartera": [
+     "Bankinter (Banca)",
+     "Mapfre (Seguros)",
+     "Netflix (Medios)"
+    ]
+   },
+   "obj": 150.0395,
+   "stop": 137.8259
   }
  ],
  "evol": [
@@ -357,7 +458,7 @@
   },
   {
    "f": "2026-12-08",
-   "v": 3003.07
+   "v": 2976.81
   }
  ],
  "reglas": {
@@ -372,6 +473,6 @@
   "maxhold": 10,
   "objetivo": 2
  },
- "act": "2026-12-08T15:18:33.754Z",
- "fx": 1.0853
+ "act": "2026-12-08T16:08:41.715Z",
+ "fx": 1.0871
 }

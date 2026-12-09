@@ -142,8 +142,8 @@ for (const x of [...S.pos]) {
   if (g <= -x.sl) motivo = `Stop de pérdidas (−${es(x.sl * 100)}%)`;
   else if (x.trail && p <= stopT) motivo = `Recoge beneficios: retrocede desde su máximo (+${es((x.pmax / x.pe - 1) * 100)}%)`;
   else if (ventaF && g > be) motivo = "Ya está en zona de venta por fundamentales";
-  else if (!x.trail && ses >= MAXSES && g < be && (q.resta < 45 || ses > MAXSES)) motivo = `Sin avanzar en ${MAXSES} sesiones`;
-  else if (ses >= MAXHOLD) motivo = `Plazo máximo (${MAXHOLD} sesiones)`;
+  // por tiempo solo se vende con ganancias: si está plana o en pérdidas se espera (el stop de pérdidas sigue protegiendo)
+  else if (ses >= MAXHOLD && g > be) motivo = `${MAXHOLD} sesiones en cartera con ganancias: se recogen`;
   if (!motivo) continue;
   const bruto = x.acc * p, entra = aEur(bruto, x.cur) * (x.cur === "USD" ? 1 - CAMBIO : 1) - COMISION;
   const costes = (x.cur === "USD" ? aEur(bruto, x.cur) * CAMBIO : 0) + COMISION;

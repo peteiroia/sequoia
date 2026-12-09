@@ -10,10 +10,10 @@ const F = "data/simulacion.json";
 const UA = { "User-Agent": "Mozilla/5.0 (Sequoia app; +https://github.com/peteiroia/sequoia)" };
 const CAPITAL = 3000;
 const MAXPOS = 4;            // posiciones a la vez: diversificada pero concentrada (objetivo: duplicar el capital)
-const MAXHOLD = 10;          // sesiones como mucho si la operación va ganando
+const MAXHOLD = 20;          // sesiones como mucho si la operación va ganando
 const MAXSEC = 1;            // como mucho 1 posición por sector
 const MAXMK = 3;             // como mucho 3 posiciones en el mismo mercado (IBEX o EE. UU.)
-const MAXSES = 3;            // sesiones como mucho por operación
+const MAXSES = 5;            // sesiones como mucho por operación
 const IRPF = 0.19;           // tipo del ahorro hasta 6.000 € de ganancia
 const TOBIN = 0.002;         // impuesto sobre transacciones financieras (compras de acciones españolas)
 const CAMBIO = 0.011657;     // diferencia de cambio euro/dólar de tu banco, en cada conversión
@@ -77,7 +77,8 @@ const zonas = (e, p) => Object.fromEntries(Object.entries(refs(e)).map(([k, v]) 
 // objetivo y stop según lo que se mueve el valor en un día normal
 function niveles(e) {
   const sig = R[e.t]?.sig || 0.15, dia = sig / Math.sqrt(126);
-  let tp = Math.min(0.05, Math.max(0.02, 1.5 * dia)), sl = Math.min(0.04, Math.max(0.015, 1.2 * dia));
+  // margen más amplio: objetivo en torno al 10% y stop en torno al 4% (según lo que se mueva el valor)
+  let tp = Math.min(0.12, Math.max(0.08, 5 * dia)), sl = Math.min(0.05, Math.max(0.035, 2.5 * dia));
   if (e.mk === "US") tp += 2 * CAMBIO; // el cambio de divisa se come ~2,3% ida y vuelta
   tp += (2 * COMISION) / (CAPITAL / MAXPOS); // y las dos comisiones de 1 €
   return { tp, sl };
@@ -113,6 +114,15 @@ for (const x of S.pos) {
   S.ops.push({ id: nid(), f: new Date().toISOString(), tipo: "dividendo", t: x.t, n: x.n, mk: x.mk, cur: x.cur, acc: x.acc, p: d.prox, fx: rd(fx, 4),
     importe: rd(neto), costes: 0, retencion: rd(ret), motivo: `Dividendo de ${String(d.prox).replace(".", ",")} ${x.cur === "USD" ? "$" : "€"} por acción (retención del 19%: ${String(rd(ret)).replace(".", ",")} €)` });
   console.log("DIVIDENDO", x.t, rd(neto));
+}
+
+// ---------- niveles nuevos (objetivo ~10%, stop ~4%) también para las posiciones ya abiertas ----------
+for (const x of S.pos) {
+  if (x.v2 || !idx[x.t]) continue;
+  const { tp, sl } = niveles(idx[x.t]);
+  Object.assign(x, { tp: rd(tp, 4), sl: rd(sl, 4), obj: rd(x.pe * (1 + tp), 4), stop: rd(x.pe * (1 - sl), 4), v2: 1 });
+  const o = S.ops.find((y) => y.id === x.id); if (o) { o.obj = x.obj; o.stop = x.stop; if (o.det) { o.det.tp = x.tp; o.det.sl = x.sl; } }
+  console.log("Niveles nuevos", x.t, x.obj, x.stop);
 }
 
 // ---------- 1) ventas ----------
@@ -155,7 +165,7 @@ if (huecos > 0) {
   const pre = UNI.filter((e) => abierto[e.mk] && e.conf !== "baja" && !S.pos.some((x) => x.t === e.t) && !vendidosHoy.has(e.t)).map((e) => {
     const r = R[e.t]; if (!r || !r.p || r.rsi == null) return null;
     const o = objetivo(e), up = o / r.p - 1;
-    if (up < 0.06 || e.fv / r.p > 1.8 || r.rsi > 62 || r.rsi < 25) return null; // >80% de potencial: dato poco fiable
+    if (up < 0.07 || e.fv / r.p > 1.8 || r.rsi > 68 || r.rsi < 22) return null; // >80% de potencial: dato poco fiable
     return { e, up };
   }).filter(Boolean).sort((a, b) => b.up - a.up).slice(0, 60);
   const q = await lote(pre.map((x) => x.e.y));
@@ -165,14 +175,14 @@ if (huecos > 0) {
     const p = v.p, r = R[e.t], x = refs(e), o = objetivo(e), up = o / p - 1, { tp, sl } = niveles(e);
     const dia = v.prev ? p / v.prev - 1 : 0;
     // valor: por debajo de su valor fundamental y de su valor a corto plazo (sin exigir la zona de oportunidad completa)
-    if (!(p < x.F * 0.92 && p < x.C * 0.97)) continue;
+    if (!(p < x.F * 0.95 && p < x.C * 0.99)) continue;
     // margen suficiente: el objetivo combinado deja al menos dos veces el objetivo de la operación
-    if (up < Math.max(0.06, 2 * tp)) continue;
+    if (up < Math.max(0.08, tp)) continue; // el objetivo combinado tiene que cubrir al menos el objetivo de la operación
     // momento: no comprar en caída libre; que esté rebotando en el día
-    if (dia < -0.035 || dia > 0.03) continue;
-    if (!(v.p30 && p >= v.p30) || !(v.ab && p >= v.ab * 0.995)) continue;
+    if (dia < -0.045 || dia > 0.04) continue;
+    if (!(v.p30 && p >= v.p30 * 0.997) || !(v.ab && p >= v.ab * 0.99)) continue;
     // que los analistas también vean recorrido (si hay al menos 3), para no fiarse de una valoración aislada
-    const an = AN[e.t]; if (an && an.n >= 3 && an.m > 0 && an.m < p * 1.05) continue;
+    const an = AN[e.t]; if (an && an.n >= 3 && an.m > 0 && an.m < p * 1.03) continue;
     const macdOK = r.macd != null && r.msen != null ? r.macd - r.msen > -Math.abs(r.msen) * 0.15 : true;
     if (!macdOK) continue;
     const z = zonas(e, p), nOp = Object.values(z).filter((s) => s === "compra").length;
@@ -205,7 +215,7 @@ if (huecos > 0) {
     const motivo = `${es(c.up * 100)}% por debajo de su objetivo combinado · ${zs.length ? "oportunidad en " + zs.length + " de 6 escenarios" : "bajo su valor teórico, sin llegar a la zona de oportunidad"} · RSI ${Math.round(c.rsi)} · rebotando en el día`;
     S.ops.push({ id, f: new Date().toISOString(), tipo: "compra", t: c.e.t, n: c.e.n, mk: c.e.mk, cur: c.e.cur, acc, p: rd(c.p, 4), fx: rd(fx, 4),
       importe: rd(coste), costes: rd(costes), motivo, zonas: zs, det: { ...c.det, cartera: S.pos.map((y) => y.n + (y.sec ? " (" + y.sec + ")" : "")) }, obj: rd(c.p * (1 + c.tp), 4), stop: rd(c.p * (1 - c.sl), 4) });
-    S.pos.push({ id, t: c.e.t, y: c.e.y, n: c.e.n, sec: c.e.sec, mk: c.e.mk, cur: c.e.cur, acc, pe: c.p, fx, coste: rd(coste), dia: hoy, f: new Date().toISOString(),
+    S.pos.push({ v2: 1, id, t: c.e.t, y: c.e.y, n: c.e.n, sec: c.e.sec, mk: c.e.mk, cur: c.e.cur, acc, pe: c.p, fx, coste: rd(coste), dia: hoy, f: new Date().toISOString(),
       tp: rd(c.tp, 4), sl: rd(c.sl, 4), obj: rd(c.p * (1 + c.tp), 4), stop: rd(c.p * (1 - c.sl), 4), zonas: zs, motivo, pu: c.p });
     n++; console.log("COMPRA", c.e.t, acc, c.p, motivo);
   }

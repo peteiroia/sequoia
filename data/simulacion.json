@@ -25,9 +25,9 @@
     "F"
    ],
    "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
-   "pu": 13.425,
-   "fu": "2026-12-09T13:23:00.749Z",
-   "pmax": 13.425
+   "pu": 13.43,
+   "fu": "2026-12-09T14:23:09.104Z",
+   "pmax": 13.43
   },
   {
    "id": 2,
@@ -49,8 +49,8 @@
    "stop": 4.0005,
    "zonas": [],
    "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 4.08,
-   "fu": "2026-12-09T13:23:00.749Z",
+   "pu": 4.092,
+   "fu": "2026-12-09T14:23:09.104Z",
    "pmax": 4.114
   },
   {
@@ -464,7 +464,7 @@
   },
   {
    "f": "2026-12-09",
-   "v": 2991.44
+   "v": 2994.18
   }
  ],
  "reglas": {
@@ -479,6 +479,6 @@
   "maxhold": 10,
   "objetivo": 2
  },
- "act": "2026-12-09T13:23:00.749Z",
- "fx": 1.0885
+ "act": "2026-12-09T14:23:09.104Z",
+ "fx": 1.0883
 }

@@ -17,17 +17,18 @@
    "coste": 744.33,
    "dia": "2026-12-07",
    "f": "2026-12-07T09:53:18.340Z",
-   "tp": 0.0263,
-   "sl": 0.0189,
-   "obj": 13.6145,
-   "stop": 13.0137,
+   "tp": 0.08,
+   "sl": 0.0394,
+   "obj": 14.3262,
+   "stop": 12.7418,
    "zonas": [
     "F"
    ],
    "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
-   "pu": 13.56,
-   "fu": "2026-12-09T16:23:41.257Z",
-   "pmax": 13.56
+   "pu": 13.455,
+   "fu": "2026-12-10T08:16:10.896Z",
+   "pmax": 13.56,
+   "v2": 1
   },
   {
    "id": 2,
@@ -43,15 +44,16 @@
    "coste": 750.38,
    "dia": "2026-12-07",
    "f": "2026-12-07T09:53:18.340Z",
-   "tp": 0.024,
-   "sl": 0.0171,
-   "obj": 4.1678,
-   "stop": 4.0005,
+   "tp": 0.08,
+   "sl": 0.0355,
+   "obj": 4.3956,
+   "stop": 3.9256,
    "zonas": [],
    "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 4.09,
-   "fu": "2026-12-09T16:23:41.257Z",
-   "pmax": 4.114
+   "pu": 4.052,
+   "fu": "2026-12-10T08:16:10.896Z",
+   "pmax": 4.114,
+   "v2": 1
   },
   {
    "id": 4,
@@ -67,10 +69,10 @@
    "coste": 710.17,
    "dia": "2026-12-07",
    "f": "2026-12-07T14:54:07.424Z",
-   "tp": 0.0595,
-   "sl": 0.0268,
-   "obj": 62.1629,
-   "stop": 57.0951,
+   "tp": 0.1346,
+   "sl": 0.05,
+   "obj": 66.566,
+   "stop": 55.7365,
    "zonas": [
     "F",
     "L",
@@ -79,7 +81,8 @@
    "motivo": "43,9% por debajo de su objetivo combinado · oportunidad en 3 de 6 escenarios · RSI 36 · rebotando en el día",
    "pu": 59.21,
    "fu": "2026-12-09T20:24:26.656Z",
-   "pmax": 60.02
+   "pmax": 60.02,
+   "v2": 1
   },
   {
    "id": 6,
@@ -95,10 +98,10 @@
    "coste": 659.73,
    "dia": "2026-12-08",
    "f": "2026-12-08T16:08:41.715Z",
-   "tp": 0.0582,
-   "sl": 0.0279,
-   "obj": 150.0395,
-   "stop": 137.8259,
+   "tp": 0.1398,
+   "sl": 0.05,
+   "obj": 161.6059,
+   "stop": 134.6958,
    "zonas": [
     "F",
     "L"
@@ -106,7 +109,8 @@
    "motivo": "31,2% por debajo de su objetivo combinado · oportunidad en 2 de 6 escenarios · RSI 59 · rebotando en el día",
    "pu": 141.565,
    "fu": "2026-12-09T20:24:26.657Z",
-   "pmax": 143.255
+   "pmax": 143.255,
+   "v2": 1
   }
  ],
  "ops": [
@@ -127,8 +131,8 @@
    "zonas": [
     "F"
    ],
-   "obj": 13.6145,
-   "stop": 13.0137,
+   "obj": 14.3262,
+   "stop": 12.7418,
    "det": {
     "fv": 17.883,
     "C": 16.6116,
@@ -163,8 +167,8 @@
      "i": 0.338,
      "est": true
     },
-    "tp": 0.0263,
-    "sl": 0.0189,
+    "tp": 0.08,
+    "sl": 0.0394,
     "cartera": []
    }
   },
@@ -183,8 +187,8 @@
    "costes": 1.5,
    "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
    "zonas": [],
-   "obj": 4.1678,
-   "stop": 4.0005,
+   "obj": 4.3956,
+   "stop": 3.9256,
    "det": {
     "fv": 4.755,
     "C": 4.5316,
@@ -219,8 +223,8 @@
      "i": 0.08,
      "est": true
     },
-    "tp": 0.024,
-    "sl": 0.0171,
+    "tp": 0.08,
+    "sl": 0.0355,
     "cartera": [
      "Bankinter (Banca)"
     ]
@@ -337,16 +341,16 @@
     },
     "div": null,
     "bonoDiv": 0,
-    "tp": 0.05953531558877155,
-    "sl": 0.026843719137683904,
+    "tp": 0.1346,
+    "sl": 0.05,
     "cartera": [
      "Bankinter (Banca)",
      "Mapfre (Seguros)",
      "Colonial (Inmobiliaria)"
     ]
    },
-   "obj": 62.1629,
-   "stop": 57.0951
+   "obj": 66.566,
+   "stop": 55.7365
   },
   {
    "id": 5,
@@ -437,16 +441,16 @@
      "est": false
     },
     "bonoDiv": 0.003,
-    "tp": 0.05821831819376262,
-    "sl": 0.027923454555010097,
+    "tp": 0.1398,
+    "sl": 0.05,
     "cartera": [
      "Bankinter (Banca)",
      "Mapfre (Seguros)",
      "Netflix (Medios)"
     ]
    },
-   "obj": 150.0395,
-   "stop": 137.8259
+   "obj": 161.6059,
+   "stop": 134.6958
   }
  ],
  "evol": [
@@ -465,20 +469,24 @@
   {
    "f": "2026-12-09",
    "v": 2992.91
+  },
+  {
+   "f": "2026-12-10",
+   "v": 2981.54
   }
  ],
  "reglas": {
   "maxpos": 4,
   "maxsec": 1,
   "maxmk": 3,
-  "maxses": 3,
+  "maxses": 5,
   "irpf": 0.19,
   "tobin": 0.002,
   "cambio": 0.011657,
   "comision": 0,
-  "maxhold": 10,
+  "maxhold": 20,
   "objetivo": 2
  },
- "act": "2026-12-09T20:24:26.657Z",
- "fx": 1.087
+ "act": "2026-12-10T08:16:10.896Z",
+ "fx": 1.0858
 }

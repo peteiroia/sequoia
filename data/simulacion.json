@@ -1,7 +1,7 @@
 {
  "inicio": "2026-12-07",
  "capital": 3000,
- "caja": 121.69,
+ "caja": 842.23,
  "pos": [
   {
    "id": 1,
@@ -25,34 +25,9 @@
     "F"
    ],
    "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
-   "pu": 13.04,
-   "fu": "2026-12-11T08:20:35.705Z",
+   "pu": 13.01,
+   "fu": "2026-12-11T08:40:40.312Z",
    "pmax": 13.56,
-   "v2": 1
-  },
-  {
-   "id": 2,
-   "t": "MAP",
-   "y": "MAP.MC",
-   "n": "Mapfre",
-   "sec": "Seguros",
-   "mk": "ES",
-   "cur": "EUR",
-   "acc": 184,
-   "pe": 4.07,
-   "fx": 1.0851,
-   "coste": 750.38,
-   "dia": "2026-12-07",
-   "f": "2026-12-07T09:53:18.340Z",
-   "tp": 0.08,
-   "sl": 0.0355,
-   "obj": 4.3956,
-   "stop": 3.9256,
-   "zonas": [],
-   "motivo": "13,2% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 3.934,
-   "fu": "2026-12-11T08:20:35.705Z",
-   "pmax": 4.114,
    "v2": 1
   },
   {
@@ -451,6 +426,40 @@
    },
    "obj": 161.6059,
    "stop": 134.6958
+  },
+  {
+   "id": 7,
+   "f": "2026-12-11T08:40:40.313Z",
+   "tipo": "venta",
+   "t": "MAP",
+   "n": "Mapfre",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 184,
+   "p": 3.916,
+   "fx": 1.0833,
+   "importe": 720.54,
+   "costes": 0,
+   "res": -29.84,
+   "pct": -3.98,
+   "irpf": 0,
+   "ses": 4,
+   "motivo": "Stop de pérdidas (−3,6%)",
+   "compra": 2,
+   "zonas": [],
+   "det": {
+    "pe": 4.07,
+    "pmax": 4.114,
+    "trail": false,
+    "stopT": null,
+    "be": 0.004,
+    "tp": 0.08,
+    "sl": 0.0355,
+    "coste": 750.38,
+    "fv": 4.755,
+    "C": 4.5298,
+    "realizado": -43.56
+   }
   }
  ],
  "evol": [
@@ -476,7 +485,7 @@
   },
   {
    "f": "2026-12-11",
-   "v": 2955.37
+   "v": 2949.75
   }
  ],
  "reglas": {
@@ -491,6 +500,6 @@
   "maxhold": 20,
   "objetivo": 2
  },
- "act": "2026-12-11T08:20:35.705Z",
- "fx": 1.0828
+ "act": "2026-12-11T08:40:40.625Z",
+ "fx": 1.0833
 }

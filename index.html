@@ -158,6 +158,7 @@ details.simop>summary{list-style:none;cursor:pointer}details.simop>summary::-web
 .seg-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
 .seg-top .star{font-size:18px}
 .seg-cv{width:100%;height:170px;display:block;margin:10px 0 6px}
+.favd{margin-top:12px;padding:12px;border-radius:14px;background:var(--line)}.favd-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.fav-cv{width:100%;height:130px;display:block;margin-top:8px}
 .seg-leg{display:flex;flex-wrap:wrap;gap:6px 12px}
 .seg-l{font-size:11.5px;color:var(--mut);display:inline-flex;align-items:center;gap:5px}
 .seg-l i{display:inline-block;width:14px;height:2px;border-radius:2px}
@@ -577,7 +578,7 @@ async function cargar() {
   S.w = store.get("sq-w", 0); if (!ESC.some((x) => x.w === S.w)) S.w = 0;
   setWs(store.get("sq-ws", [S.w]), true);
   S.fav = store.get("sq-fav", []);
-  S.favD = store.get("sq-favD", {}); S.segR = store.get("sq-segR", "fav");
+  S.favD = store.get("sq-favD", {}); S.favP = store.get("sq-favP", {}); S.favH = store.get("sq-favH", {}); S.segR = store.get("sq-segR", "fav");
   S.monT = Object.assign({ es: "EUR", us: "USD", mp: "EUR", reco: "EUR", fav: "EUR", inicio: "EUR", div: "EUR", cartera: "EUR", sim: "EUR" }, store.get("sq-monT", {}));
   try { const a = await fetch("data/analistas.json", { cache: "no-cache" }); if (a.ok) { const aj = await a.json(); S.an = aj.datos || {}; S.anH = aj.hist || {}; } } catch {}
   try { const h = await fetch("data/historial.json", { cache: "no-cache" }); if (h.ok) S.hist = (await h.json()).datos || {}; } catch {}
@@ -828,12 +829,70 @@ function renderReco() {
   bindMezcla();
 }
 
+// ---------- Evolución desde que es favorito: precio fijado al marcar la estrella ----------
+const hoyL = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+// Para favoritos antiguos (sin precio fijado) se toma el cierre del día en que se marcaron
+function favBase(e) {
+  const b = S.favP[e.t]; if (b) return b;
+  const s = serie(e.t), d = S.favD[e.t]; if (!s.length || !d) return null;
+  let r = s.find((x) => x[0] >= d) || s[s.length - 1];
+  S.favP[e.t] = { p: r[1], ts: r[0] + "T17:35:00", aprox: 1 }; store.set("sq-favP", S.favP); return S.favP[e.t];
+}
+function favAnotar(e) { // guarda el precio de cada visita (como mucho cada 20 min) para ver el recorrido del mismo día
+  const l = vivo(e); if (!l || !l.p || !esFav(e.t)) return; const h = S.favH[e.t] || (S.favH[e.t] = []), now = Date.now();
+  if (h.length && now - h[h.length - 1][0] < 20 * 60000) { h[h.length - 1] = [h[h.length - 1][0], l.p]; } else h.push([now, l.p]);
+  if (h.length > 400) h.splice(0, h.length - 400); store.set("sq-favH", S.favH);
+}
+function favPuntos(e) {
+  const b = favBase(e); if (!b) return null; const t0 = Date.parse(b.ts), pts = [[t0, b.p]];
+  serie(e.t).forEach(([d, p]) => { const t = Date.parse(d + "T17:35:00"); if (t > t0 + 3600000 && d < hoyL()) pts.push([t, p]); });
+  (S.favH[e.t] || []).forEach(([t, p]) => { if (t > t0) pts.push([t, p]); });
+  const p = precio(e); if (p != null) pts.push([Math.max(Date.now(), t0 + 1), p]);
+  pts.sort((a, b) => a[0] - b[0]); return { b, pts };
+}
+function favVar(e) { const b = favBase(e), p = precio(e); return b && p != null ? (p / b.p - 1) * 100 : null; }
+function dibujarFavCv(cv, e) {
+  const d = favPuntos(e), W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  if (!d) { c.fillStyle = "#636a76"; c.font = "600 13px -apple-system"; c.textAlign = "center"; c.fillText("Cargando…", W / 2, H / 2); return; }
+  const P = d.pts, base = d.b.p, vs = P.map((x) => x[1]).concat(base); let lo = Math.min(...vs), hi = Math.max(...vs);
+  const pad = (hi - lo || base * 0.01) * 0.15; lo -= pad; hi += pad;
+  const t0 = P[0][0], t1 = Math.max(P[P.length - 1][0], t0 + 1), L = 6, R = 58, T = 12, B = 18;
+  // eje por orden de puntos (los fines de semana y noches no dejan huecos)
+  const X = (i) => (P.length === 1 ? L : L + (i / (P.length - 1)) * (W - L - R)), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const yb = Y(base), sube = P[P.length - 1][1] >= base, verde = "#2fb38a", rojo = "#e0566e";
+  // área entre la línea y el precio de partida
+  c.beginPath(); c.moveTo(X(0), yb); P.forEach((x, i) => c.lineTo(X(i), Y(x[1]))); c.lineTo(X(P.length - 1), yb); c.closePath();
+  c.fillStyle = sube ? "rgba(47,179,138,.14)" : "rgba(224,86,110,.14)"; c.fill();
+  c.strokeStyle = "#8a8f98"; c.setLineDash([4, 3]); c.lineWidth = 1.2; c.beginPath(); c.moveTo(L, yb); c.lineTo(W - R, yb); c.stroke(); c.setLineDash([]);
+  c.font = "600 9.5px -apple-system"; c.fillStyle = "#8a8f98"; c.textAlign = "left"; c.fillText("Marcado", W - R + 6, yb + 3.5);
+  c.strokeStyle = sube ? verde : rojo; c.lineWidth = 2.4; c.lineJoin = "round"; c.beginPath(); P.forEach((x, i) => (i ? c.lineTo(X(i), Y(x[1])) : c.moveTo(X(i), Y(x[1])))); c.stroke();
+  c.fillStyle = "#c99a3c"; c.beginPath(); c.arc(X(0), yb, 4, 0, 7); c.fill();
+  const u = P[P.length - 1], v = (u[1] / base - 1) * 100; c.fillStyle = sube ? verde : rojo; c.beginPath(); c.arc(X(P.length - 1), Y(u[1]), 4.5, 0, 7); c.fill();
+  c.font = "700 11px -apple-system"; let yl = Y(u[1]) + 4; if (Math.abs(yl - (yb + 3.5)) < 12) yl = yb + 3.5 + (u[1] >= base ? -13 : 13);
+  c.fillText((v >= 0 ? "+" : "") + nf(v, 2) + "%", W - R + 6, Math.min(H - 4, Math.max(T, yl)));
+  const fd = (t) => { const x = new Date(t); return x.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }); };
+  c.font = "600 10px -apple-system"; c.fillStyle = "#636a76"; c.textAlign = "left"; c.fillText(fd(t0), L, H - 4); c.textAlign = "right"; c.fillText("ahora", W - R, H - 4);
+}
+function favDesdeHTML(e) {
+  const b = favBase(e), p = precio(e);
+  if (!b) return `<div class="favd"><canvas class="fav-cv" data-favcv="${e.t}"></canvas></div>`;
+  const v = (p / b.p - 1) * 100, cl = v > 0 ? "pos" : v < 0 ? "neg" : "", f = new Date(b.ts);
+  const cuando = f.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }) + (b.aprox ? " (cierre)" : " a las " + f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }));
+  const dias = Math.max(0, Math.floor((Date.now() - f.getTime()) / 86400000));
+  return `<div class="favd">
+    <div class="favd-top"><div><div class="hero-sec">Desde que es favorito</div><div class="num ${cl}" style="font-size:22px;font-weight:800">${v > 0 ? "▲ +" : v < 0 ? "▼ " : ""}${nf(v, 2)}%</div></div>
+      <div style="text-align:right" class="hero-sec">Marcado el ${cuando}<br>a <b class="num">${money(b.p, e.cur)}</b> · ahora <b class="num">${money(p, e.cur)}</b><br>${dias === 0 ? "hoy" : dias === 1 ? "hace 1 día" : "hace " + dias + " días"}</div></div>
+    <canvas class="fav-cv" data-favcv="${e.t}"></canvas></div>`;
+}
+
 // ---------- favoritos ----------
 const esFav = (t) => (S.fav || []).includes(t);
 function cambiarFav(t) {
-  if (esFav(t)) { S.fav = S.fav.filter((x) => x !== t); delete S.favD[t]; }
-  else { S.fav = [...S.fav, t]; S.favD[t] = fechaP(emp(t)) || new Date().toISOString().slice(0, 10); }
-  store.set("sq-fav", S.fav); store.set("sq-favD", S.favD);
+  if (esFav(t)) { S.fav = S.fav.filter((x) => x !== t); delete S.favD[t]; delete S.favP[t]; delete S.favH[t]; }
+  else { const e = emp(t), p = precio(e); S.fav = [...S.fav, t]; S.favD[t] = hoyL();
+    if (p != null) S.favP[t] = { p, ts: new Date().toISOString() }; } // se fija el precio del momento
+  store.set("sq-fav", S.fav); store.set("sq-favD", S.favD); store.set("sq-favP", S.favP); store.set("sq-favH", S.favH);
   toast(esFav(t) ? "★ Añadida a favoritos" : "Quitada de favoritos"); render();
 }
 // Seguimiento de un favorito: precio real frente a los 6 valores de referencia, día a día
@@ -883,13 +942,15 @@ function segHTML(e) {
   return `<div class="card seg">
     <div class="seg-top" data-t="${e.t}"><div><b>${esc(e.n)}</b> <span class="star on" data-fav="${e.t}">★</span><div class="hero-sec">${NOMMK[TABMK[e.mk]]} · favorito desde ${dias}</div></div>
       <div style="text-align:right"><div class="num" style="font-size:20px;font-weight:800">${money(p, e.cur)}</div><div>${revalHTML(reval(e))}</div><div class="hero-sec">oportunidad en <b style="color:${nCompra ? "var(--buy)" : "var(--mut)"}">${nCompra} de ${nVal}</b></div></div></div>
+    ${favDesdeHTML(e)}
+    <div class="hero-sec" style="margin-top:10px">Precio frente a los 6 valores de referencia</div>
     <canvas class="seg-cv" data-seg="${e.t}"></canvas>
     <div class="seg-leg"><span class="seg-l"><i style="background:${SEGC.p[1]};height:3px"></i>Precio real</span>${filas}</div>
   </div>`;
 }
 function renderFav() {
   const l = S.fav.map(emp).filter(Boolean);
-  pedirVivo(l).then((ok) => { if (ok && S.tab === "fav") { const y = $("#app").scrollTop; renderFav(); $("#app").scrollTop = y; } });
+  pedirVivo(l).then((ok) => { if (ok) l.forEach(favAnotar); if (ok && S.tab === "fav") { const y = $("#app").scrollTop; renderFav(); $("#app").scrollTop = y; } });
   const n = { compra: 0, justo: 0, venta: 0 }; l.forEach((x) => n[zona(precio(x), x)]++);
   $("#view").innerHTML = l.length ? `
     ${climaHTML()}
@@ -906,6 +967,8 @@ function renderFav() {
     : `<div class="card empty" style="margin-top:20px"><div style="font-size:40px">☆</div><b style="display:block;margin:8px 0;color:var(--text)">Aún no tienes favoritos</b>Abre cualquier empresa o materia prima y toca la estrella ☆ junto a su nombre para tenerla aquí.</div>`;
   document.querySelectorAll(".seg-top").forEach((b) => b.onclick = (ev) => { if (ev.target.closest("[data-fav]")) return; elegir(b.dataset.t, true); });
   document.querySelectorAll("[data-segr]").forEach((b) => b.onclick = () => { S.segR = b.dataset.segr; store.set("sq-segR", S.segR); renderFav(); });
+  document.querySelectorAll("[data-favcv]").forEach((cv) => { const e = emp(cv.dataset.favcv); dibujarFavCv(cv, e);
+    if (!S.ser[e.t]) cargarSerie(e.t).then(() => { if (S.tab === "fav") renderFav(); }); });
   document.querySelectorAll("[data-seg]").forEach((cv) => { const e = emp(cv.dataset.seg); dibujarSeg(cv, e);
     if (!S.ser[e.t]) cargarSerie(e.t).then(() => { if (S.tab === "fav") dibujarSeg(cv, e); }); });
 }

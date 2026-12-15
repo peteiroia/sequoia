@@ -1,7 +1,7 @@
 {
  "inicio": "2026-12-07",
  "capital": 3000,
- "caja": 31.51,
+ "caja": 33.11,
  "pos": [
   {
    "id": 1,
@@ -25,8 +25,8 @@
     "F"
    ],
    "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
-   "pu": 13.09,
-   "fu": "2026-12-14T16:21:03.379Z",
+   "pu": 12.945,
+   "fu": "2026-12-15T08:23:16.426Z",
    "pmax": 13.56,
    "v2": 1
   },
@@ -85,7 +85,10 @@
    "pu": 140.71,
    "fu": "2026-12-14T20:21:36.755Z",
    "pmax": 143.255,
-   "v2": 1
+   "v2": 1,
+   "divs": [
+    "2026-12-15"
+   ]
   },
   {
    "v2": 1,
@@ -108,8 +111,8 @@
    "stop": 13.2525,
    "zonas": [],
    "motivo": "37,3% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 14.13,
-   "fu": "2026-12-14T16:21:03.379Z",
+   "pu": 14.115,
+   "fu": "2026-12-15T08:23:16.426Z",
    "pmax": 14.13
   }
  ],
@@ -544,6 +547,22 @@
    },
    "obj": 15.624,
    "stop": 13.2525
+  },
+  {
+   "id": 9,
+   "f": "2026-12-15T08:23:16.225Z",
+   "tipo": "dividendo",
+   "t": "LDOS",
+   "n": "Leidos",
+   "mk": "US",
+   "cur": "USD",
+   "acc": 5,
+   "p": 0.43,
+   "fx": 1.0742,
+   "importe": 1.6,
+   "costes": 0,
+   "retencion": 0.38,
+   "motivo": "Dividendo de 0,43 $ por acción (retención del 19%: 0,38 €)"
   }
  ],
  "evol": [
@@ -574,6 +593,10 @@
   {
    "f": "2026-12-14",
    "v": 2958.05
+  },
+  {
+   "f": "2026-12-15",
+   "v": 2951.3
   }
  ],
  "reglas": {
@@ -588,6 +611,6 @@
   "maxhold": 20,
   "objetivo": 2
  },
- "act": "2026-12-14T20:21:36.755Z",
- "fx": 1.0747
+ "act": "2026-12-15T08:23:16.426Z",
+ "fx": 1.0742
 }

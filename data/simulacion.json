@@ -1,7 +1,7 @@
 {
  "inicio": "2026-12-07",
  "capital": 3000,
- "caja": 746.27,
+ "caja": 12.61,
  "pos": [
   {
    "id": 4,
@@ -84,9 +84,32 @@
    "stop": 13.2525,
    "zonas": [],
    "motivo": "37,3% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 14.065,
-   "fu": "2026-12-15T12:14:04.673Z",
+   "pu": 14.185,
+   "fu": "2026-12-15T13:14:13.191Z",
    "pmax": 14.315
+  },
+  {
+   "v2": 1,
+   "id": 11,
+   "t": "CLNX",
+   "y": "CLNX.MC",
+   "n": "Cellnex",
+   "sec": "Telecom. infra",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 28,
+   "pe": 26.15,
+   "fx": 1.0737,
+   "coste": 733.66,
+   "dia": "2026-12-15",
+   "f": "2026-12-15T13:14:13.534Z",
+   "tp": 0.091,
+   "sl": 0.0455,
+   "obj": 28.5309,
+   "stop": 24.9596,
+   "zonas": [],
+   "motivo": "24% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 55 · rebotando en el día",
+   "pu": 26.15
   }
  ],
  "ops": [
@@ -572,6 +595,69 @@
     "C": 16.5652,
     "realizado": -74.73
    }
+  },
+  {
+   "id": 11,
+   "f": "2026-12-15T13:14:13.534Z",
+   "tipo": "compra",
+   "t": "CLNX",
+   "n": "Cellnex",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 28,
+   "p": 26.15,
+   "fx": 1.0737,
+   "importe": 733.66,
+   "costes": 1.46,
+   "motivo": "24% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 55 · rebotando en el día",
+   "zonas": [],
+   "det": {
+    "fv": 34.339,
+    "C": 31.0686,
+    "obj": 32.432,
+    "up": 0.2402,
+    "base": "Caja recurrente para el accionista ~1.300 M€ (RLFCF 9M: 1.390 M€)",
+    "conf": "media",
+    "sec": "Telecom. infra",
+    "risk": "Alto: deuda elevada",
+    "an": {
+     "m": 34.217,
+     "n": 23,
+     "hi": 45.8,
+     "lo": 21
+    },
+    "rsi": 54.9,
+    "macd": 0.037,
+    "msen": 0.011,
+    "dia": 0.0112,
+    "p30": 26.18000030517578,
+    "ab": 25.75,
+    "fu": {
+     "per": null,
+     "perF": -393,
+     "roe": -2.2,
+     "roic": 1.2,
+     "wacc": 5.7,
+     "pbv": 1.32,
+     "deuda": 7.96,
+     "peg": null
+    },
+    "div": {
+     "ex": "2027-01-12",
+     "i": 0.377,
+     "est": true
+    },
+    "bonoDiv": 0,
+    "tp": 0.09104699641149924,
+    "sl": 0.04552349820574962,
+    "cartera": [
+     "Netflix (Medios)",
+     "Leidos (Industria)",
+     "Solaria (Renovables)"
+    ]
+   },
+   "obj": 28.5309,
+   "stop": 24.9596
   }
  ],
  "evol": [
@@ -605,7 +691,7 @@
   },
   {
    "f": "2026-12-15",
-   "v": 2938.18
+   "v": 2942.78
   }
  ],
  "reglas": {
@@ -620,6 +706,6 @@
   "maxhold": 20,
   "objetivo": 2
  },
- "act": "2026-12-15T12:14:05.008Z",
- "fx": 1.073
+ "act": "2026-12-15T13:14:13.535Z",
+ "fx": 1.0737
 }

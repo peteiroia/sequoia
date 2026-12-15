@@ -1,35 +1,8 @@
 {
  "inicio": "2026-12-07",
  "capital": 3000,
- "caja": 33.11,
+ "caja": 746.27,
  "pos": [
-  {
-   "id": 1,
-   "t": "BKT",
-   "y": "BKT.MC",
-   "n": "Bankinter",
-   "sec": "Banca",
-   "mk": "ES",
-   "cur": "EUR",
-   "acc": 56,
-   "pe": 13.265,
-   "fx": 1.0851,
-   "coste": 744.33,
-   "dia": "2026-12-07",
-   "f": "2026-12-07T09:53:18.340Z",
-   "tp": 0.08,
-   "sl": 0.0394,
-   "obj": 14.3262,
-   "stop": 12.7418,
-   "zonas": [
-    "F"
-   ],
-   "motivo": "28,9% por debajo de su objetivo combinado · oportunidad en 1 de 6 escenarios · RSI 35 · rebotando en el día",
-   "pu": 12.85,
-   "fu": "2026-12-15T10:23:50.732Z",
-   "pmax": 13.56,
-   "v2": 1
-  },
   {
    "id": 4,
    "t": "NFLX",
@@ -111,8 +84,8 @@
    "stop": 13.2525,
    "zonas": [],
    "motivo": "37,3% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 14.19,
-   "fu": "2026-12-15T10:23:50.733Z",
+   "pu": 14.085,
+   "fu": "2026-12-15T11:13:56.350Z",
    "pmax": 14.315
   }
  ],
@@ -563,6 +536,42 @@
    "costes": 0,
    "retencion": 0.38,
    "motivo": "Dividendo de 0,43 $ por acción (retención del 19%: 0,38 €)"
+  },
+  {
+   "id": 10,
+   "f": "2026-12-15T11:13:56.350Z",
+   "tipo": "venta",
+   "t": "BKT",
+   "n": "Bankinter",
+   "mk": "ES",
+   "cur": "EUR",
+   "acc": 56,
+   "p": 12.735,
+   "fx": 1.0743,
+   "importe": 713.16,
+   "costes": 0,
+   "res": -31.17,
+   "pct": -4.19,
+   "irpf": 0,
+   "ses": 6,
+   "motivo": "Stop de pérdidas (−3,9%)",
+   "compra": 1,
+   "zonas": [
+    "F"
+   ],
+   "det": {
+    "pe": 13.265,
+    "pmax": 13.56,
+    "trail": false,
+    "stopT": null,
+    "be": 0.004,
+    "tp": 0.08,
+    "sl": 0.0394,
+    "coste": 744.33,
+    "fv": 17.883,
+    "C": 16.5652,
+    "realizado": -74.73
+   }
   }
  ],
  "evol": [
@@ -596,7 +605,7 @@
   },
   {
    "f": "2026-12-15",
-   "v": 2950.2
+   "v": 2937.67
   }
  ],
  "reglas": {
@@ -611,6 +620,6 @@
   "maxhold": 20,
   "objetivo": 2
  },
- "act": "2026-12-15T10:23:50.733Z",
+ "act": "2026-12-15T11:13:56.682Z",
  "fx": 1.0743
 }

@@ -1,7 +1,7 @@
 {
  "inicio": "2026-12-07",
  "capital": 3000,
- "caja": 12.61,
+ "caja": 627.37,
  "pos": [
   {
    "id": 4,
@@ -27,41 +27,10 @@
     "A"
    ],
    "motivo": "43,9% por debajo de su objetivo combinado · oportunidad en 3 de 6 escenarios · RSI 36 · rebotando en el día",
-   "pu": 58.895,
-   "fu": "2026-12-15T20:15:39.727Z",
+   "pu": 58.675,
+   "fu": "2026-12-16T14:38:25.707Z",
    "pmax": 62.14,
    "v2": 1
-  },
-  {
-   "id": 6,
-   "t": "LDOS",
-   "y": "LDOS",
-   "n": "Leidos",
-   "sec": "Industria",
-   "mk": "US",
-   "cur": "USD",
-   "acc": 5,
-   "pe": 141.785,
-   "fx": 1.0871,
-   "coste": 659.73,
-   "dia": "2026-12-08",
-   "f": "2026-12-08T16:08:41.715Z",
-   "tp": 0.1398,
-   "sl": 0.05,
-   "obj": 161.6059,
-   "stop": 134.6958,
-   "zonas": [
-    "F",
-    "L"
-   ],
-   "motivo": "31,2% por debajo de su objetivo combinado · oportunidad en 2 de 6 escenarios · RSI 59 · rebotando en el día",
-   "pu": 135.015,
-   "fu": "2026-12-15T20:15:39.727Z",
-   "pmax": 143.255,
-   "v2": 1,
-   "divs": [
-    "2026-12-15"
-   ]
   },
   {
    "v2": 1,
@@ -84,8 +53,8 @@
    "stop": 13.2525,
    "zonas": [],
    "motivo": "37,3% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 13.905,
-   "fu": "2026-12-16T14:18:21.888Z",
+   "pu": 13.95,
+   "fu": "2026-12-16T14:38:25.708Z",
    "pmax": 14.315
   },
   {
@@ -109,8 +78,8 @@
    "stop": 24.9596,
    "zonas": [],
    "motivo": "24% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 55 · rebotando en el día",
-   "pu": 26.65,
-   "fu": "2026-12-16T14:18:21.889Z",
+   "pu": 26.63,
+   "fu": "2026-12-16T14:38:25.708Z",
    "pmax": 26.72
   }
  ],
@@ -660,6 +629,43 @@
    },
    "obj": 28.5309,
    "stop": 24.9596
+  },
+  {
+   "id": 12,
+   "f": "2026-12-16T14:38:25.707Z",
+   "tipo": "venta",
+   "t": "LDOS",
+   "n": "Leidos",
+   "mk": "US",
+   "cur": "USD",
+   "acc": 5,
+   "p": 133.21,
+   "fx": 1.0708,
+   "importe": 614.76,
+   "costes": 7.25,
+   "res": -44.97,
+   "pct": -6.82,
+   "irpf": 0,
+   "ses": 6,
+   "motivo": "Stop de pérdidas (−5%)",
+   "compra": 6,
+   "zonas": [
+    "F",
+    "L"
+   ],
+   "det": {
+    "pe": 141.785,
+    "pmax": 143.255,
+    "trail": false,
+    "stopT": null,
+    "be": 0.0253,
+    "tp": 0.1398,
+    "sl": 0.05,
+    "coste": 659.73,
+    "fv": 209.745,
+    "C": 178.903,
+    "realizado": -119.7
+   }
   }
  ],
  "evol": [
@@ -697,7 +703,7 @@
   },
   {
    "f": "2026-12-16",
-   "v": 2911.63
+   "v": 2894.45
   }
  ],
  "reglas": {
@@ -712,6 +718,6 @@
   "maxhold": 20,
   "objetivo": 2
  },
- "act": "2026-12-16T14:18:21.889Z",
- "fx": 1.0701
+ "act": "2026-12-16T14:38:27.253Z",
+ "fx": 1.0708
 }

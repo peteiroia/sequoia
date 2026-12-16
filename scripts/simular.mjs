@@ -159,10 +159,25 @@ for (const x of [...S.pos]) {
 
 // ---------- 2) compras ----------
 const vendidosHoy = new Set(S.ops.filter((o) => o.tipo === "venta" && o.f.slice(0, 10) >= hoy).map((o) => o.t));
+// Aprendizaje de las primeras semanas: comprar "barato" mientras todo el mercado cae acaba en el stop.
+// 1) Filtro de mercado: no se compra en un mercado en tendencia bajista o en un día de caída fuerte.
+const MER = RES.mercado || {}, IXM = { ES: MER.ibex, US: MER.sp }, IXV = { ES: ref["^IBEX"], US: ref["^GSPC"] };
+const regimen = {};
+for (const mk of ["ES", "US"]) {
+  const m = IXM[mk] || {}, v = IXV[mk], hoyIx = v && v.prev ? v.p / v.prev - 1 : 0, vix = MER.vix || {};
+  const bajista = (m.p && m.m200 && m.p < m.m200 && (m.d5 ?? 0) < -2) || (vix.p > 25 && (vix.d5 ?? 0) > 10);
+  regimen[mk] = bajista ? "bajista" : hoyIx < -0.01 ? "caida" : "ok";
+}
+console.log("Régimen de mercado:", regimen);
+// 2) No volver a un valor que salió con pérdidas en las últimas 10 sesiones
+const perdedores = new Set(S.ops.filter((o) => o.tipo === "venta" && o.res < 0 && sesiones(o.f.slice(0, 10), hoy) < 10).map((o) => o.t));
+// 3) Tras 3 pérdidas seguidas, solo señales fuertes (oportunidad en al menos 2 escenarios)
+const ult = S.ops.filter((o) => o.tipo === "venta").slice(-3), racha = ult.length === 3 && ult.every((o) => o.res < 0);
+const serieDe = (t) => lee(`data/s/${t}.json`, []);
 const huecos = MAXPOS - S.pos.length;
 if (huecos > 0) {
   // preselección con el cierre anterior: fiables, por debajo de su valor y sin sobrecompra
-  const pre = UNI.filter((e) => abierto[e.mk] && e.conf !== "baja" && !S.pos.some((x) => x.t === e.t) && !vendidosHoy.has(e.t)).map((e) => {
+  const pre = UNI.filter((e) => abierto[e.mk] && regimen[e.mk] === "ok" && e.conf !== "baja" && !S.pos.some((x) => x.t === e.t) && !vendidosHoy.has(e.t) && !perdedores.has(e.t)).map((e) => {
     const r = R[e.t]; if (!r || !r.p || r.rsi == null) return null;
     const o = objetivo(e), up = o / r.p - 1;
     if (up < 0.07 || e.fv / r.p > 1.8 || r.rsi > 68 || r.rsi < 22) return null; // >80% de potencial: dato poco fiable
@@ -179,13 +194,17 @@ if (huecos > 0) {
     // margen suficiente: el objetivo combinado deja al menos dos veces el objetivo de la operación
     if (up < Math.max(0.08, tp)) continue; // el objetivo combinado tiene que cubrir al menos el objetivo de la operación
     // momento: no comprar en caída libre; que esté rebotando en el día
-    if (dia < -0.045 || dia > 0.04) continue;
+    // 4) Confirmación de giro: el valor sube en el día y está por encima de su media de 5 sesiones
+    if (dia < 0 || dia > 0.04) continue;
+    const ss = serieDe(e.t).slice(-5).map((x) => x[1]); const m5 = ss.length === 5 ? ss.reduce((a, b) => a + b, 0) / 5 : null;
+    if (m5 && p < m5) continue;
     if (!(v.p30 && p >= v.p30 * 0.997) || !(v.ab && p >= v.ab * 0.99)) continue;
     // que los analistas también vean recorrido (si hay al menos 3), para no fiarse de una valoración aislada
     const an = AN[e.t]; if (an && an.n >= 3 && an.m > 0 && an.m < p * 1.03) continue;
     const macdOK = r.macd != null && r.msen != null ? r.macd - r.msen > -Math.abs(r.msen) * 0.15 : true;
     if (!macdOK) continue;
     const z = zonas(e, p), nOp = Object.values(z).filter((s) => s === "compra").length;
+    if (racha && nOp < 2) continue;
     const dv = DV[e.t], exD = dv && !dv.estimada && dv.ex > hoy ? sesiones(hoy, dv.ex) : null;
     const bonoDiv = exD != null && exD >= 1 && exD <= 5 && dv.prox > 0 ? aEur(dv.prox, e.cur) / aEur(p, e.cur) : 0; // dividendo confirmado en los próximos días: ingreso extra
     const score = bonoDiv + Math.min(up, 0.4) + 0.01 * nOp + (r.rsi < 40 ? 0.01 : 0) - (e.mk === "US" ? 2 * CAMBIO : 0);
@@ -193,6 +212,7 @@ if (huecos > 0) {
     const det = { fv: rd(x.F, 4), C: rd(x.C, 4), obj: rd(o, 4), up: rd(up, 4), base: e.base || "", conf: e.conf, sec: e.sec, risk: e.risk || "",
       an: an && an.n ? { m: an.m, n: an.n, hi: an.hi, lo: an.lo } : null, rsi: r.rsi, macd: r.macd, msen: r.msen, dia: rd(dia, 4), p30: v.p30, ab: v.ab,
       fu: { per: fu.per, perF: fu.perF, roe: fu.roe, roic: fu.roic, wacc: fu.wacc, pbv: fu.pbv, deuda: fu.deudaEbitda, peg: fu.peg },
+      m5: m5 && rd(m5, 4), regimen: regimen[e.mk], racha,
       div: dv && dv.prox > 0 ? { ex: dv.ex, i: dv.prox, est: !!dv.estimada } : null, bonoDiv: rd(bonoDiv, 4), tp, sl };
     cand.push({ e, p, up, tp, sl, z, nOp, score, rsi: r.rsi, dia, det });
   }

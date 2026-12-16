@@ -1,7 +1,7 @@
 {
  "inicio": "2026-12-07",
  "capital": 3000,
- "caja": 627.37,
+ "caja": 74.51,
  "pos": [
   {
    "id": 4,
@@ -27,8 +27,8 @@
     "A"
    ],
    "motivo": "43,9% por debajo de su objetivo combinado · oportunidad en 3 de 6 escenarios · RSI 36 · rebotando en el día",
-   "pu": 58.675,
-   "fu": "2026-12-16T14:38:25.707Z",
+   "pu": 58.96,
+   "fu": "2026-12-16T14:48:30.014Z",
    "pmax": 62.14,
    "v2": 1
   },
@@ -53,8 +53,8 @@
    "stop": 13.2525,
    "zonas": [],
    "motivo": "37,3% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 13.95,
-   "fu": "2026-12-16T14:38:25.708Z",
+   "pu": 13.965,
+   "fu": "2026-12-16T14:48:30.014Z",
    "pmax": 14.315
   },
   {
@@ -78,9 +78,38 @@
    "stop": 24.9596,
    "zonas": [],
    "motivo": "24% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 55 · rebotando en el día",
-   "pu": 26.63,
-   "fu": "2026-12-16T14:38:25.708Z",
+   "pu": 26.39,
+   "fu": "2026-12-16T14:48:30.014Z",
    "pmax": 26.72
+  },
+  {
+   "v2": 1,
+   "id": 13,
+   "t": "BKNG",
+   "y": "BKNG",
+   "n": "Booking",
+   "sec": "Distribución",
+   "mk": "US",
+   "cur": "USD",
+   "acc": 4,
+   "pe": 146.24,
+   "fx": 1.0704,
+   "coste": 552.86,
+   "dia": "2026-12-16",
+   "f": "2026-12-16T14:48:31.900Z",
+   "tp": 0.1433,
+   "sl": 0.05,
+   "obj": 167.1982,
+   "stop": 138.928,
+   "zonas": [
+    "F",
+    "L",
+    "M",
+    "C",
+    "A"
+   ],
+   "motivo": "56,4% por debajo de su objetivo combinado · oportunidad en 5 de 6 escenarios · RSI 48 · rebotando en el día",
+   "pu": 146.24
   }
  ],
  "ops": [
@@ -666,6 +695,75 @@
     "C": 178.903,
     "realizado": -119.7
    }
+  },
+  {
+   "id": 13,
+   "f": "2026-12-16T14:48:31.900Z",
+   "tipo": "compra",
+   "t": "BKNG",
+   "n": "Booking",
+   "mk": "US",
+   "cur": "USD",
+   "acc": 4,
+   "p": 146.24,
+   "fx": 1.0704,
+   "importe": 552.86,
+   "costes": 6.37,
+   "motivo": "56,4% por debajo de su objetivo combinado · oportunidad en 5 de 6 escenarios · RSI 48 · rebotando en el día",
+   "zonas": [
+    "F",
+    "L",
+    "M",
+    "C",
+    "A"
+   ],
+   "det": {
+    "fv": 250.71,
+    "C": 216.0166,
+    "obj": 228.719,
+    "up": 0.564,
+    "base": "Beneficio neto estimado ~7.392 M$ (BAI 12 meses: 9.240 M$ × 0,8)",
+    "conf": "media",
+    "sec": "Distribución",
+    "risk": "Bajo-medio",
+    "an": {
+     "m": 214.2,
+     "n": 35,
+     "hi": 267,
+     "lo": 150
+    },
+    "rsi": 47.5,
+    "macd": -1.198,
+    "msen": -2.001,
+    "dia": -0.0018,
+    "p30": 146.32000732421875,
+    "ab": 145.5,
+    "fu": {
+     "per": 16.4,
+     "perF": 12,
+     "roe": null,
+     "roic": null,
+     "wacc": 7.7,
+     "pbv": null,
+     "deuda": 0.51,
+     "peg": 0.18
+    },
+    "div": {
+     "ex": "2027-03-12",
+     "i": 0.42,
+     "est": true
+    },
+    "bonoDiv": 0,
+    "tp": 0.143314,
+    "sl": 0.05,
+    "cartera": [
+     "Netflix (Medios)",
+     "Solaria (Renovables)",
+     "Cellnex (Telecom. infra)"
+    ]
+   },
+   "obj": 167.1982,
+   "stop": 138.928
   }
  ],
  "evol": [
@@ -703,7 +801,7 @@
   },
   {
    "f": "2026-12-16",
-   "v": 2894.45
+   "v": 2885.96
   }
  ],
  "reglas": {
@@ -718,6 +816,6 @@
   "maxhold": 20,
   "objetivo": 2
  },
- "act": "2026-12-16T14:38:27.253Z",
- "fx": 1.0708
+ "act": "2026-12-16T14:48:31.901Z",
+ "fx": 1.0704
 }

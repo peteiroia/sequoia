@@ -177,10 +177,12 @@ const serieDe = (t) => lee(`data/s/${t}.json`, []);
 const huecos = MAXPOS - S.pos.length;
 if (huecos > 0) {
   // preselección con el cierre anterior: fiables, por debajo de su valor y sin sobrecompra
-  const pre = UNI.filter((e) => abierto[e.mk] && regimen[e.mk] === "ok" && e.conf !== "baja" && !S.pos.some((x) => x.t === e.t) && !vendidosHoy.has(e.t) && !perdedores.has(e.t)).map((e) => {
+  // Potencial enorme o fiabilidad baja solo valen si un consenso amplio de analistas (20 o más) también ve más de un +40%
+  const avalado = (e, p) => { const a = AN[e.t]; return !!(a && a.n >= 20 && a.m >= p * 1.4); };
+  const pre = UNI.filter((e) => abierto[e.mk] && regimen[e.mk] === "ok" && (e.conf !== "baja" || avalado(e, R[e.t]?.p || Infinity)) && !S.pos.some((x) => x.t === e.t) && !vendidosHoy.has(e.t) && !perdedores.has(e.t)).map((e) => {
     const r = R[e.t]; if (!r || !r.p || r.rsi == null) return null;
     const o = objetivo(e), up = o / r.p - 1;
-    if (up < 0.07 || e.fv / r.p > 1.8 || r.rsi > 68 || r.rsi < 22) return null; // >80% de potencial: dato poco fiable
+    if (up < 0.07 || (e.fv / r.p > 1.8 && !(avalado(e, r.p) && e.fv / r.p <= 2.5)) || r.rsi > 68 || r.rsi < 22) return null; // >80% de potencial: dato poco fiable salvo aval de analistas
     return { e, up };
   }).filter(Boolean).sort((a, b) => b.up - a.up).slice(0, 60);
   const q = await lote(pre.map((x) => x.e.y));
@@ -212,7 +214,7 @@ if (huecos > 0) {
     const det = { fv: rd(x.F, 4), C: rd(x.C, 4), obj: rd(o, 4), up: rd(up, 4), base: e.base || "", conf: e.conf, sec: e.sec, risk: e.risk || "",
       an: an && an.n ? { m: an.m, n: an.n, hi: an.hi, lo: an.lo } : null, rsi: r.rsi, macd: r.macd, msen: r.msen, dia: rd(dia, 4), p30: v.p30, ab: v.ab,
       fu: { per: fu.per, perF: fu.perF, roe: fu.roe, roic: fu.roic, wacc: fu.wacc, pbv: fu.pbv, deuda: fu.deudaEbitda, peg: fu.peg },
-      m5: m5 && rd(m5, 4), regimen: regimen[e.mk], racha,
+      m5: m5 && rd(m5, 4), media: e.conf === "baja" || e.fv / p > 1.8, regimen: regimen[e.mk], racha,
       div: dv && dv.prox > 0 ? { ex: dv.ex, i: dv.prox, est: !!dv.estimada } : null, bonoDiv: rd(bonoDiv, 4), tp, sl };
     cand.push({ e, p, up, tp, sl, z, nOp, score, rsi: r.rsi, dia, det });
   }
@@ -224,7 +226,8 @@ if (huecos > 0) {
     if (S.pos.filter((x) => (idx[x.t]?.sec || x.sec) === c.e.sec).length >= MAXSEC) continue;
     if (S.pos.filter((x) => x.mk === c.e.mk).length >= MAXMK) continue;
     const pat0 = S.caja + S.pos.reduce((a, x) => a + aEur(x.acc * (x.pu || x.pe), x.cur), 0);
-    const libres = MAXPOS - S.pos.length, pres = Math.min(S.caja, S.caja / libres, pat0 / MAXPOS * 1.1);
+    const arriesgada = c.e.conf === "baja" || c.e.fv / c.p > 1.8; // con más incertidumbre, media posición
+    const libres = MAXPOS - S.pos.length, pres = Math.min(S.caja, S.caja / libres, pat0 / MAXPOS * 1.1) * (arriesgada ? 0.5 : 1);
     const unidad = aEur(c.p, c.e.cur) * (c.e.cur === "USD" ? 1 + CAMBIO : 1 + TOBIN);
     const acc = Math.floor((pres - COMISION) / unidad); if (acc < 1 || acc * unidad < 200) continue;
     const bruto = acc * c.p, base = aEur(bruto, c.e.cur);

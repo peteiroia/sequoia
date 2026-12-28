@@ -53,8 +53,8 @@
    "stop": 13.2525,
    "zonas": [],
    "motivo": "37,3% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 44 · rebotando en el día",
-   "pu": 14.34,
-   "fu": "2026-12-28T10:21:40.908Z",
+   "pu": 14.375,
+   "fu": "2026-12-28T11:21:47.305Z",
    "pmax": 14.4
   },
   {
@@ -78,8 +78,8 @@
    "stop": 24.9596,
    "zonas": [],
    "motivo": "24% por debajo de su objetivo combinado · bajo su valor teórico, sin llegar a la zona de oportunidad · RSI 55 · rebotando en el día",
-   "pu": 26.77,
-   "fu": "2026-12-28T10:21:40.908Z",
+   "pu": 26.74,
+   "fu": "2026-12-28T11:21:47.305Z",
    "pmax": 26.99
   },
   {
@@ -831,7 +831,7 @@
   },
   {
    "f": "2026-12-28",
-   "v": 3024.58
+   "v": 3026.53
   }
  ],
  "reglas": {
@@ -846,6 +846,6 @@
   "maxhold": 20,
   "objetivo": 2
  },
- "act": "2026-12-28T10:21:40.909Z",
- "fx": 1.0689
+ "act": "2026-12-28T11:21:47.306Z",
+ "fx": 1.0683
 }
